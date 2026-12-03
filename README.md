@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 교육 대시보드
 
-## Getting Started
+인사지원팀 교육 담당자들이 함께 접속해 연간 교육 일정, 담당자별 업무 진행, 교육생 이수 현황을 한 화면에서 관리하는 웹 대시보드입니다.
+기획 내용은 [PRD.md](PRD.md)를 참고하세요.
 
-First, run the development server:
+## 기술 스택
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| 구분 | 사용 기술 |
+| --- | --- |
+| 화면 | Next.js 16 (App Router), Tailwind CSS, shadcn/ui |
+| DB·로그인·파일 | Supabase |
+| 배포 | Vercel (예정) |
+
+## 진행 현황
+
+| 단계 | 내용 | 상태 |
+| --- | --- | --- |
+| 0 | 프로젝트 뼈대, 왼쪽 메뉴 7개 | 완료 |
+| 1 | 데이터베이스 테이블·RLS·초기 데이터 | 완료 |
+| 2 | 로그인·권한 (초대 방식, 관리자/담당자) | 완료 |
+| 3 | 교육과정·차수와 연간 일정 | 예정 |
+| 4 | 체크리스트와 업무 보드 | 예정 |
+| 5 | 교육생 관리 | 예정 |
+| 6 | 홈 화면 | 예정 |
+| 7 | 예산·정산, 업체, 자료실 | 예정 |
+| 8 | 배포 | 예정 |
+
+## 처음 실행하기
+
+1. [Node.js](https://nodejs.org) LTS 버전을 설치합니다.
+2. 패키지를 설치합니다.
+
+   ```bash
+   npm install
+   ```
+
+3. 프로젝트 폴더에 `.env.local` 파일을 만들고 아래 값을 채웁니다. 이 파일은 GitHub에 올라가지 않습니다.
+
+   | 이름 | 값 |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Publishable key (`sb_publishable_...`) |
+   | `NEXT_PUBLIC_SITE_URL` | 접속 주소 (로컬은 `http://localhost:3000`) |
+   | `SUPABASE_SECRET_KEY` | Supabase Secret key — 담당자 초대에만 사용, 절대 공유 금지 |
+
+4. 개발 서버를 실행하고 브라우저에서 `http://localhost:3000`을 엽니다.
+
+   ```bash
+   npm run dev
+   ```
+
+## 데이터베이스 준비
+
+Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
+
+1. [`supabase/sql/001_init.sql`](supabase/sql/001_init.sql) — 테이블 11개, RLS 정책, 교육 유형 5개와 체크리스트 템플릿
+2. [`supabase/sql/002_first_admin.sql`](supabase/sql/002_first_admin.sql) — 첫 관리자 등록 (파일 안내에 따라 이름·이메일을 바꿔서 1회 실행)
+
+그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
+
+## 폴더 구조
+
+```
+src/
+  app/
+    (dashboard)/   로그인 후 화면 (홈, 연간 일정, 업무 보드, 교육 상세, 교육생 이력, 업체·강사, 설정)
+    login/         로그인 화면
+    auth/          초대 링크 처리, 비밀번호 설정
+  components/      공통 컴포넌트 (ui/ 는 shadcn/ui)
+  lib/supabase/    Supabase 연결 (브라우저용, 서버용, 관리자용)
+  proxy.ts         로그인하지 않은 접속을 로그인 화면으로 보냄
+supabase/sql/      DB 생성·초기 데이터 SQL
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 보안 원칙
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 교육생 정보는 사번과 이름만 저장합니다.
+- 모든 테이블에 RLS가 켜져 있어 로그인한 사용자만 읽고 쓸 수 있고, 삭제는 관리자만 할 수 있습니다.
+- 회원가입 버튼은 없으며, 관리자가 초대한 사람만 로그인할 수 있습니다.
+- API 키 등 비밀값은 코드에 넣지 않고 `.env.local`(배포 시 Vercel 환경변수)로 관리합니다.
