@@ -184,7 +184,10 @@ begin
   end loop;
 end $$;
 
--- users 테이블은 관리자만 추가/수정 가능 (일반 담당자는 등록된 사용자 목록만 조회)
+-- users 테이블은 관리자만 추가/수정 가능 (담당자는 자신의 정보만 조회)
+drop policy "authenticated_select" on public.users;
+create policy "self_or_admin_select_users" on public.users for select to authenticated
+  using (id = (select auth.uid()) or (select public.is_admin()));
 drop policy "authenticated_insert" on public.users;
 drop policy "authenticated_update" on public.users;
 create policy "admin_insert_users" on public.users for insert to authenticated with check (public.is_admin());

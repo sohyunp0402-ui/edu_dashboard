@@ -1,4 +1,5 @@
 import { Settings } from "lucide-react";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "@/lib/demo";
@@ -15,21 +16,14 @@ import { RemoveUserButton } from "./remove-user-button";
 
 export default async function SettingsPage() {
   if (isDemoMode()) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">설정</h1>
-        <p className="text-muted-foreground text-sm">
-          미리보기에서는 사용자 관리와 데이터 저장을 사용할 수 없습니다.
-        </p>
-        <p className="text-sm">
-          실제로 사용하려면 프로젝트 폴더에 Supabase 설정을 추가하세요.
-          <a href="/setup" className="ml-1 underline">설정 방법 보기</a>
-        </p>
-      </div>
-    );
+    redirect("/");
   }
 
   const currentUser = await getCurrentUser();
+  if (currentUser?.role !== "관리자") {
+    redirect("/");
+  }
+
   const supabase = await createClient();
   const { data: users } = await supabase
     .from("users")
@@ -53,13 +47,7 @@ export default async function SettingsPage() {
           </p>
         </div>
 
-        {currentUser?.role === "관리자" ? (
-          <InviteUserForm />
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            담당자 초대는 관리자만 할 수 있습니다.
-          </p>
-        )}
+        <InviteUserForm />
 
         <Table>
           <TableHeader>
@@ -67,7 +55,7 @@ export default async function SettingsPage() {
               <TableHead>이름</TableHead>
               <TableHead>이메일</TableHead>
               <TableHead>역할</TableHead>
-              {currentUser?.role === "관리자" && <TableHead className="text-right">관리</TableHead>}
+              <TableHead className="text-right">관리</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -76,20 +64,18 @@ export default async function SettingsPage() {
                 <TableCell>{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{user.role}</TableCell>
-                {currentUser?.role === "관리자" && (
-                  <TableCell className="text-right">
-                    {user.id === currentUser.id ? (
-                      <span className="text-muted-foreground text-xs">본인</span>
-                    ) : (
-                      <RemoveUserButton userId={user.id} name={user.name} email={user.email} />
-                    )}
-                  </TableCell>
-                )}
+                <TableCell className="text-right">
+                  {user.id === currentUser.id ? (
+                    <span className="text-muted-foreground text-xs">본인</span>
+                  ) : (
+                    <RemoveUserButton userId={user.id} name={user.name} email={user.email} />
+                  )}
+                </TableCell>
               </TableRow>
             ))}
             {!users?.length && (
               <TableRow>
-                <TableCell colSpan={currentUser?.role === "관리자" ? 4 : 3} className="text-muted-foreground text-center">
+                <TableCell colSpan={4} className="text-muted-foreground text-center">
                   등록된 담당자가 없습니다.
                 </TableCell>
               </TableRow>

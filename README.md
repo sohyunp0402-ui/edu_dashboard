@@ -59,6 +59,7 @@ Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
 
 1. [`supabase/sql/001_init.sql`](supabase/sql/001_init.sql) — 테이블 11개, RLS 정책, 교육 유형 5개와 체크리스트 템플릿
 2. [`supabase/sql/002_first_admin.sql`](supabase/sql/002_first_admin.sql) — 첫 관리자 등록 (파일 안내에 따라 이름·이메일을 바꿔서 1회 실행)
+3. [`supabase/sql/003_settings_access.sql`](supabase/sql/003_settings_access.sql) — 기존 프로젝트의 사용자 목록 조회 권한을 관리자/본인으로 제한 (1회 실행)
 
 그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
 
