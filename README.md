@@ -18,7 +18,7 @@
 | 0 | 프로젝트 뼈대, 왼쪽 메뉴 7개 | 완료 |
 | 1 | 데이터베이스 테이블·RLS·초기 데이터 | 완료 |
 | 2 | 로그인·권한 (초대 방식, 관리자/담당자) | 완료 |
-| 3 | 교육과정·차수와 연간 일정 | 예정 |
+| 3 | 교육과정·차수와 연간 일정 | 진행 중 (연간 일정·전년도 복사·교육 등록/수정 완료, 엑셀 업로드 예정) |
 | 4 | 체크리스트와 업무 보드 | 예정 |
 | 5 | 교육생 관리 | 예정 |
 | 6 | 홈 화면 | 예정 |
@@ -119,6 +119,8 @@ Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
 1. [`supabase/sql/001_init.sql`](supabase/sql/001_init.sql) — 테이블 11개, RLS 정책, 교육 유형 5개와 체크리스트 템플릿
 2. [`supabase/sql/002_first_admin.sql`](supabase/sql/002_first_admin.sql) — 첫 관리자 등록 (파일 안내에 따라 이름·이메일을 바꿔서 1회 실행)
 3. [`supabase/sql/003_settings_access.sql`](supabase/sql/003_settings_access.sql) — 기존 프로젝트의 사용자 목록 조회 권한을 관리자/본인으로 제한 (1회 실행)
+4. [`supabase/sql/004_annual_schedule.sql`](supabase/sql/004_annual_schedule.sql) — 연간 일정용 추가 항목: 교육 대분류, 연수원·강사 테이블, 담당자 이름 조회, 전년도 교육 복사 함수 (여러 번 실행해도 안전)
+5. [`supabase/sql/005_program_form.sql`](supabase/sql/005_program_form.sql) — 교육 등록·수정 화면의 저장 함수 (여러 번 실행해도 안전)
 
 그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
 Supabase 기본 메일은 프로젝트 전체에서 시간당 2통까지만 발송됩니다. 한도에 걸리면
