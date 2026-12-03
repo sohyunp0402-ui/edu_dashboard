@@ -1,10 +1,34 @@
 @echo off
+setlocal EnableDelayedExpansion
 chcp 65001 > nul
 title 교육 대시보드
 cd /d "%~dp0"
 
-if not exist "node_modules\.bin\next.cmd" (
-  echo [설치 1/2] Next.js, React 등 앱에 필요한 패키지를 내려받고 설치합니다.
+call "%~dp0git_pull.bat" /quiet
+if errorlevel 1 (
+  echo.
+  echo [실행 중단] 업데이트가 완료되지 않아 앱을 시작하지 않습니다.
+  pause
+  exit /b 1
+)
+
+set "INSTALL_NEEDED="
+if not exist "node_modules\.bin\next.cmd" set "INSTALL_NEEDED=1"
+set "LOCK_HASH="
+if exist "package-lock.json" (
+  for /f "delims=" %%H in ('git hash-object package-lock.json 2^>nul') do set "LOCK_HASH=%%H"
+)
+if defined LOCK_HASH (
+  if not exist "node_modules\.edu-dashboard-lock-hash" (
+    set "INSTALL_NEEDED=1"
+  ) else (
+    set /p "INSTALLED_LOCK_HASH="<"node_modules\.edu-dashboard-lock-hash"
+    if not "!INSTALLED_LOCK_HASH!"=="!LOCK_HASH!" set "INSTALL_NEEDED=1"
+  )
+)
+
+if defined INSTALL_NEEDED (
+  echo [설치 1/2] 필요한 패키지 버전을 확인하고 설치합니다.
   echo 다운로드와 압축 해제 중에는 잠시 출력이 없을 수 있습니다.
   echo.
   call npm.cmd install --loglevel=info --progress=true --no-audit --no-fund
@@ -13,6 +37,10 @@ if not exist "node_modules\.bin\next.cmd" (
     echo [설치 실패] 위에 표시된 npm 오류를 확인해 주세요.
     pause
     exit /b 1
+  )
+  if defined LOCK_HASH (
+    for /f "delims=" %%H in ('git hash-object package-lock.json 2^>nul') do set "LOCK_HASH=%%H"
+    >"node_modules\.edu-dashboard-lock-hash" echo !LOCK_HASH!
   )
   echo.
   echo [설치 2/2] 필요한 패키지 설치가 완료되었습니다.
