@@ -38,7 +38,7 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider>
       <AppSidebar isAdmin={currentUser.role === "관리자"} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-5" />
