@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Copy, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -266,6 +267,19 @@ function TypeBadge({ program }: { program: Pick<ScheduleProgram, "typeName" | "t
   );
 }
 
+function ProgramLink({ program }: { program: Pick<ScheduleProgram, "id" | "name"> }) {
+  return (
+    <Link
+      href={`/schedule/programs/${program.id}`}
+      title="눌러서 수정·삭제"
+      className="group inline-flex items-center gap-1.5 text-blue-700 underline decoration-blue-300 underline-offset-4 hover:decoration-blue-700 dark:text-blue-300 dark:decoration-blue-700"
+    >
+      {program.name}
+      <Pencil className="size-3.5 opacity-50 group-hover:opacity-100" aria-hidden />
+    </Link>
+  );
+}
+
 function PhaseBadge({ phase }: { phase: Phase }) {
   return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PHASE_STYLE[phase]}`}>{phase}</span>;
 }
@@ -389,7 +403,9 @@ function CompareView({ year, rows }: { year: number; rows: CompareRow[] }) {
                       />
                     )}
                   </TableCell>
-                  <TableCell className="font-medium">{p.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <ProgramLink program={p} />
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{p.category ?? "—"}</TableCell>
                   <TableCell>
                     <TypeBadge program={p} />
@@ -495,7 +511,9 @@ function SessionTable({ title, rows, muted }: { title: string; rows: SessionRow[
         <TableBody>
           {rows.map(({ program, session }) => (
             <TableRow key={session.id}>
-              <TableCell className="font-medium">{program.name}</TableCell>
+              <TableCell className="font-medium">
+                <ProgramLink program={program} />
+              </TableCell>
               <TableCell>
                 <TypeBadge program={program} />
               </TableCell>
@@ -645,7 +663,9 @@ function CalendarView({
                           className="line-clamp-2 rounded-sm border-l-[3px] px-1.5 py-0.5 text-xs leading-snug break-keep"
                           style={{ borderLeftColor: program.typeColor, backgroundColor: `${program.typeColor}1f` }}
                         >
-                          {program.name} <span className="opacity-70">{session.sessionNo}차</span>
+                          <Link href={`/schedule/programs/${program.id}`} className="hover:underline">
+                            {program.name} <span className="opacity-70">{session.sessionNo}차</span>
+                          </Link>
                         </li>
                       ))}
                     </ul>

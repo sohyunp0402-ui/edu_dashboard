@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 
-export const PHASES = ["기획", "모집", "운영", "정산", "완료"] as const;
-export type Phase = (typeof PHASES)[number];
+import type { Phase } from "@/lib/phases";
+export { PHASES, type Phase } from "@/lib/phases";
 
 export type ScheduleSession = {
   id: string;

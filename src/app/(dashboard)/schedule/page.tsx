@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/demo";
 import {
   MIN_YEAR,
@@ -39,6 +40,11 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
             {year}년 교육 계획을 {prevYear}년 실적과 나란히 비교합니다.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-4">
+        <Link href={`/schedule/programs/new?year=${year}`} className={buttonVariants()}>
+          <Plus />
+          교육 등록
+        </Link>
         <nav aria-label="연도 선택" className="flex items-center gap-2">
           {year !== thisYear && (
             <Link
@@ -71,6 +77,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
             </span>
           )}
         </nav>
+        </div>
       </div>
 
       {result.ok ? (
