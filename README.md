@@ -9,7 +9,7 @@
 | --- | --- |
 | 화면 | Next.js 16 (App Router), Tailwind CSS, shadcn/ui |
 | DB·로그인·파일 | Supabase |
-| 배포 | Vercel (예정) |
+| 배포 | Vercel |
 
 ## 진행 현황
 
@@ -23,7 +23,9 @@
 | 5 | 교육생 관리 | 예정 |
 | 6 | 홈 화면 | 예정 |
 | 7 | 예산·정산, 업체, 자료실 | 예정 |
-| 8 | 배포 | 예정 |
+| 8 | 배포 | 운영 배포 완료, GitHub 자동 배포 연결 예정 |
+
+운영 주소: [edu-dashboard-rho.vercel.app](https://edu-dashboard-rho.vercel.app)
 
 ## 처음 실행하기
 
@@ -72,8 +74,8 @@ Supabase 기본 메일은 프로젝트 전체에서 시간당 2통까지만 발�
 **Site URL**을 `http://localhost:3000`으로 설정하고, **Redirect URLs**에
 `http://localhost:3000/auth/callback`을 추가합니다. 다른 PC도 각각 같은 주소로
 앱을 실행한다면 이 설정을 함께 사용합니다. 배포 후에는 배포 주소의
-`/auth/callback`도 Redirect URLs에 추가하고 `NEXT_PUBLIC_SITE_URL`을 배포
-주소로 바꿉니다.
+`https://edu-dashboard-rho.vercel.app/auth/callback`도 Redirect URLs에
+추가합니다. Vercel의 `NEXT_PUBLIC_SITE_URL`은 이 배포 주소로 설정했습니다.
 
 이미 초대 링크를 눌렀는데 비밀번호 설정 화면이 나오지 않았다면, 최신 코드를 받은
 뒤 로그인 화면 아래의 **비밀번호 설정 메일 받기**에서 초대받은 이메일을 입력합니다.
