@@ -23,7 +23,7 @@
 | 5 | 교육생 관리 | 예정 |
 | 6 | 홈 화면 | 예정 |
 | 7 | 예산·정산, 업체, 자료실 | 예정 |
-| 8 | 배포 | 운영 배포 완료, GitHub 자동 배포 연결 예정 |
+| 8 | 배포 | 운영 배포·GitHub 자동 배포 연결 완료 |
 
 운영 주소: [edu-dashboard-rho.vercel.app](https://edu-dashboard-rho.vercel.app)
 
