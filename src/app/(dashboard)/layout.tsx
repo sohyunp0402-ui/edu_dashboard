@@ -7,12 +7,16 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo";
 import { signOut } from "./actions";
 
 export default async function DashboardLayout({
   children,
 }: LayoutProps<"/">) {
-  const currentUser = await getCurrentUser();
+  const demoMode = isDemoMode();
+  const currentUser = demoMode
+    ? { name: "미리보기", role: "담당자" as const }
+    : await getCurrentUser();
 
   if (!currentUser) {
     return (
@@ -41,17 +45,24 @@ export default async function DashboardLayout({
           <span className="text-sm text-muted-foreground flex-1">
             인사지원팀 교육 대시보드
           </span>
+          {demoMode && (
+            <span className="text-muted-foreground text-xs">
+              미리보기 · 데이터 저장 안 됨
+            </span>
+          )}
           <span className="text-sm">
             {currentUser.name}
             <span className="text-muted-foreground ml-1">
               ({currentUser.role})
             </span>
           </span>
-          <form action={signOut}>
-            <Button type="submit" variant="ghost" size="sm">
-              로그아웃
-            </Button>
-          </form>
+          {!demoMode && (
+            <form action={signOut}>
+              <Button type="submit" variant="ghost" size="sm">
+                로그아웃
+              </Button>
+            </form>
+          )}
         </header>
         <main className="flex-1 p-6">{children}</main>
       </SidebarInset>

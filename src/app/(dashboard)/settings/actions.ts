@@ -24,6 +24,10 @@ export async function inviteUser(
     return { error: "이름, 이메일, 역할을 모두 입력해주세요." };
   }
 
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    return { error: ".env.local에 SUPABASE_SECRET_KEY를 설정해야 담당자를 초대할 수 있습니다." };
+  }
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {

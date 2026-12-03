@@ -1,6 +1,7 @@
 import { Settings } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoMode } from "@/lib/demo";
 import {
   Table,
   TableBody,
@@ -12,6 +13,21 @@ import {
 import { InviteUserForm } from "./invite-user-form";
 
 export default async function SettingsPage() {
+  if (isDemoMode()) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold">설정</h1>
+        <p className="text-muted-foreground text-sm">
+          미리보기에서는 사용자 관리와 데이터 저장을 사용할 수 없습니다.
+        </p>
+        <p className="text-sm">
+          실제로 사용하려면 프로젝트 폴더에 Supabase 설정을 추가하세요.
+          <a href="/setup" className="ml-1 underline">설정 방법 보기</a>
+        </p>
+      </div>
+    );
+  }
+
   const currentUser = await getCurrentUser();
   const supabase = await createClient();
   const { data: users } = await supabase
