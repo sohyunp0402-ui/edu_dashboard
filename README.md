@@ -62,6 +62,17 @@ Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
 
 그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
 
+초대 메일을 보내기 전에 Supabase **Authentication > URL Configuration**에서
+**Site URL**을 `http://localhost:3000`으로 설정하고, **Redirect URLs**에
+`http://localhost:3000/auth/callback`을 추가합니다. 다른 PC도 각각 같은 주소로
+앱을 실행한다면 이 설정을 함께 사용합니다. 배포 후에는 배포 주소의
+`/auth/callback`도 Redirect URLs에 추가하고 `NEXT_PUBLIC_SITE_URL`을 배포
+주소로 바꿉니다.
+
+이미 초대 링크를 눌렀는데 비밀번호 설정 화면이 나오지 않았다면, 최신 코드를 받은
+뒤 로그인 화면 아래의 **비밀번호 설정 메일 받기**에서 초대받은 이메일을 입력합니다.
+메일의 링크는 앱을 실행 중인 PC에서 엽니다.
+
 ## 폴더 구조
 
 ```

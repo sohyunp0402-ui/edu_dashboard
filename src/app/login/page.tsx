@@ -1,15 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signIn, type LoginState } from "./actions";
+import {
+  requestPasswordReset,
+  signIn,
+  type LoginState,
+  type ResetPasswordState,
+} from "./actions";
 
 const initialState: LoginState = {};
+const initialResetState: ResetPasswordState = {};
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(signIn, initialState);
+  const [resetState, resetAction, resetPending] = useActionState(
+    requestPasswordReset,
+    initialResetState
+  );
+
+  useEffect(() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    if (fragment.has("access_token") || fragment.has("error")) {
+      window.location.replace(`/auth/callback${window.location.hash}`);
+    }
+  }, []);
 
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
@@ -61,6 +78,25 @@ export default function LoginPage() {
           초대 이메일을 받으셨다면, 메일의 링크를 먼저 눌러 비밀번호를
           설정해주세요.
         </p>
+
+        <form action={resetAction} className="space-y-3 border-t pt-5">
+          <label htmlFor="resetEmail" className="block text-sm font-medium">
+            초대 링크를 눌렀는데 비밀번호를 설정하지 못했나요?
+          </label>
+          <Input
+            id="resetEmail"
+            name="resetEmail"
+            type="email"
+            autoComplete="email"
+            placeholder="초대받은 이메일"
+            required
+          />
+          {resetState.error && <p className="text-destructive text-sm">{resetState.error}</p>}
+          {resetState.success && <p className="text-sm">{resetState.success}</p>}
+          <Button type="submit" variant="outline" className="w-full" disabled={resetPending}>
+            {resetPending ? "메일 보내는 중..." : "비밀번호 설정 메일 받기"}
+          </Button>
+        </form>
       </div>
     </div>
   );

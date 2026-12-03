@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error?: string };
+export type ResetPasswordState = { error?: string; success?: string };
 
 export async function signIn(
   _prevState: LoginState,
@@ -44,4 +45,29 @@ export async function signIn(
   }
 
   redirect("/");
+}
+
+export async function requestPasswordReset(
+  _prevState: ResetPasswordState,
+  formData: FormData
+): Promise<ResetPasswordState> {
+  const email = (formData.get("resetEmail") as string)?.trim();
+  if (!email) {
+    return { error: "이메일을 입력해주세요." };
+  }
+
+  const supabase = await createClient();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl}/auth/callback`,
+  });
+
+  if (error) {
+    if (error.status === 429) {
+      return { error: "메일 발송 횟수 제한에 걸렸습니다. 잠시 후 다시 시도해주세요." };
+    }
+    return { error: "비밀번호 설정 메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요." };
+  }
+
+  return { success: "등록된 이메일이라면 비밀번호 설정 메일이 전송됩니다. 메일의 링크를 열어주세요." };
 }
