@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { InviteUserForm } from "./invite-user-form";
+import { RemoveUserButton } from "./remove-user-button";
 
 export default async function SettingsPage() {
   if (isDemoMode()) {
@@ -48,7 +49,7 @@ export default async function SettingsPage() {
         <div>
           <h2 className="font-medium">사용자 관리</h2>
           <p className="text-muted-foreground text-sm">
-            이메일로 담당자를 초대합니다. 초대받은 사람은 메일의 링크로 비밀번호를 설정한 뒤 로그인할 수 있습니다.
+            이메일로 담당자를 초대하거나 계정을 제거합니다. 초대받은 사람은 메일의 링크로 비밀번호를 설정한 뒤 로그인할 수 있습니다.
           </p>
         </div>
 
@@ -66,6 +67,7 @@ export default async function SettingsPage() {
               <TableHead>이름</TableHead>
               <TableHead>이메일</TableHead>
               <TableHead>역할</TableHead>
+              {currentUser?.role === "관리자" && <TableHead className="text-right">관리</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -74,11 +76,20 @@ export default async function SettingsPage() {
                 <TableCell>{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{user.role}</TableCell>
+                {currentUser?.role === "관리자" && (
+                  <TableCell className="text-right">
+                    {user.id === currentUser.id ? (
+                      <span className="text-muted-foreground text-xs">본인</span>
+                    ) : (
+                      <RemoveUserButton userId={user.id} name={user.name} email={user.email} />
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
             {!users?.length && (
               <TableRow>
-                <TableCell colSpan={3} className="text-muted-foreground text-center">
+                <TableCell colSpan={currentUser?.role === "관리자" ? 4 : 3} className="text-muted-foreground text-center">
                   등록된 담당자가 없습니다.
                 </TableCell>
               </TableRow>
