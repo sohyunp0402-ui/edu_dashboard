@@ -27,6 +27,62 @@
 
 운영 주소: [edu-dashboard-rho.vercel.app](https://edu-dashboard-rho.vercel.app)
 
+## 운영 주소 사용량과 요금제
+
+2026-12-04 기준 Vercel의 `edu-park/edu-dashboard`는 무료 **Hobby** 요금제입니다.
+아래는 운영 주소에 접속할 때 관련되는 주요 한도입니다. 한도는 **방문자 수가 아니라
+Vercel 팀의 전체 사용량**으로 계산되며, 한 사람이 화면을 여러 번 열면 요청과 전송량도
+여러 번 쌓입니다. 숫자와 정책은 바뀔 수 있으므로 장애를 판단할 때 공식 문서와 대시보드의
+현재 값을 다시 확인하세요.
+
+| 서비스·항목 | 무료 한도 | 무엇이 쌓이는가 |
+| --- | --- | --- |
+| Vercel Fast Data Transfer | 월 100 GB | 웹사이트에서 방문자에게 전송한 데이터 |
+| Vercel CDN Requests | 월 100만 건 | 캐시된 요청을 포함한 웹사이트 요청 |
+| Vercel Function Invocations | 월 100만 회 | 서버에서 실행되는 함수 호출 |
+| Vercel Fast Origin Transfer | 월 10 GB | CDN과 Vercel 서버 함수 사이의 전송량 |
+| Vercel 배포 | 하루 100회 | GitHub 푸시 등으로 생성한 배포 |
+
+출처: [Vercel Hobby 요금제와 한도](https://vercel.com/docs/plans/hobby).
+Hobby 한도를 초과하면 해당 기능이나 배포가 중단될 수 있으며, 대부분의 경우 다시
+사용하려면 30일이 지나기를 기다리거나 유료 요금제로 전환해야 합니다.
+**업무용 운영에도 중요한 제한이 있습니다.** Vercel은 Hobby를 개인·비상업적 사용으로
+제한합니다. 이 대시보드를 회사 업무에 정식으로 사용한다면 사용량이 적어도 Vercel
+**Pro 이상**을 검토해야 합니다. [Vercel 사용 정책](https://vercel.com/docs/limits/fair-use-guidelines).
+
+로그인과 데이터 저장은 Vercel과 별도로 Supabase를 사용합니다. **Supabase 프로젝트가
+Free 요금제라면** 주요 한도는 다음과 같습니다. 현재 Supabase 조직의 실제 요금제는
+[Supabase 대시보드](https://supabase.com/dashboard/project/tyshyelnfdhqyddiazeg)에서 확인하세요.
+
+| 항목 | Supabase Free 한도 | 영향 |
+| --- | --- | --- |
+| 월간 활성 사용자(MAU) | 5만 명 | 한 달 동안 로그인·인증한 사용자 수 |
+| 데이터베이스 크기 | 프로젝트당 500 MB | 교육 일정·담당자·교육생 기록 등 |
+| Egress | 월 5 GB | Supabase에서 외부로 나가는 데이터 |
+| 파일 저장 용량 | 1 GB | 업로드한 파일을 사용하는 경우 |
+| 기본 인증 메일 | 프로젝트 전체에서 시간당 2통 | 초대·비밀번호 재설정 등 Supabase가 보내는 메일 |
+
+출처: [Supabase Free 사용량](https://supabase.com/docs/guides/platform/billing-on-supabase),
+[인증 메일 발송 제한](https://supabase.com/docs/guides/auth/rate-limits).
+Supabase의 Free 프로젝트는 사용량이 매우 적으면 약 7일 뒤 일시 정지될 수도 있습니다.
+그때는 Supabase 대시보드에서 프로젝트를 복원해야 하며, 지속적인 운영이 필요하면
+유료 요금제를 검토하세요. [Supabase 프로젝트 일시 정지 안내](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+### 사용량 확인과 유료 전환 판단
+
+1. [Vercel 대시보드](https://vercel.com/dashboard)에서 `edu-park` 팀을 선택하고
+   **Usage**를 엽니다. 최근 30일 기준으로 `edu-dashboard` 프로젝트의 전송량,
+   요청 수, 함수 호출을 확인합니다. [사용량 화면 안내](https://vercel.com/docs/pricing/manage-and-optimize-usage).
+2. [Supabase 프로젝트 대시보드](https://supabase.com/dashboard/project/tyshyelnfdhqyddiazeg)에서
+   조직의 요금제와 **Usage/Billing**을 확인하고, 인증 메일 문제는 **Authentication > Rate Limits**도 확인합니다.
+3. 접속이 안 될 때는 Vercel의 배포 상태·사용량 알림과 Supabase 프로젝트 상태를 각각
+   확인합니다. 초대 메일만 실패한다면 웹 접속 한도와 별개로 기본 메일 제한일 수 있습니다.
+   로그인 화면에 **이메일 또는 비밀번호가 올바르지 않습니다**라고 나오면 먼저 계정과
+   비밀번호, Vercel에 연결된 Supabase 프로젝트를 확인합니다.
+4. 무료 한도에 가까워지거나, 초대 메일 제한이 운영에 방해되거나, Supabase 프로젝트
+   일시 정지가 곤란하다면 해당 서비스의 유료 요금제 또는 별도 메일 발송 서비스를
+   검토합니다. Vercel의 업무용 사용 여부는 사용량과 별도로 판단합니다.
+
 ## 처음 실행하기
 
 화면만 미리 보려면 `Preview.bat`을 실행하세요. Supabase 설정 없이도 메뉴와 현재 구현된 화면이 열립니다. 이 모드에서는 로그인과 데이터 저장을 사용할 수 없습니다. 아직 구현되지 않은 메뉴에는 안내 화면이 표시됩니다. Supabase 연결 후에는 `Run.bat`을 실행합니다.
