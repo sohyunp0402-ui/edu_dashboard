@@ -62,6 +62,10 @@ Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
 3. [`supabase/sql/003_settings_access.sql`](supabase/sql/003_settings_access.sql) — 기존 프로젝트의 사용자 목록 조회 권한을 관리자/본인으로 제한 (1회 실행)
 
 그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
+Supabase 기본 메일은 프로젝트 전체에서 시간당 2통까지만 발송됩니다. 한도에 걸리면
+같은 화면에서 **초대 링크 만들기**를 눌러 나온 링크를 초대받을 사람에게 직접
+전달할 수 있습니다. 이 링크는 로그인에 쓰이는 일회성 링크이므로 해당 사람에게만
+전달합니다. 여러 사람에게 메일로 초대하려면 Supabase에 별도 SMTP를 설정합니다.
 
 초대 메일을 보내기 전에 Supabase **Authentication > URL Configuration**에서
 **Site URL**을 `http://localhost:3000`으로 설정하고, **Redirect URLs**에

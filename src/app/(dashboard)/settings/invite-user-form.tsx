@@ -43,8 +43,11 @@ export function InviteUserForm() {
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" name="delivery" value="email" disabled={pending}>
         {pending ? "초대 중..." : "이메일로 초대"}
+      </Button>
+      <Button type="submit" name="delivery" value="link" variant="outline" disabled={pending}>
+        초대 링크 만들기
       </Button>
 
       {state.error && (
@@ -52,6 +55,13 @@ export function InviteUserForm() {
       )}
       {state.success && (
         <p className="w-full text-sm text-green-600">{state.success}</p>
+      )}
+      {state.inviteLink && (
+        <div className="w-full space-y-1">
+          <Label htmlFor="inviteLink">초대 링크</Label>
+          <Input id="inviteLink" value={state.inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} />
+          <p className="text-muted-foreground text-xs">이 링크를 열면 해당 계정에 접근할 수 있습니다. 초대받을 사람에게만 전달하고, 상대방 PC에서 앱이 실행 중일 때 열어주세요.</p>
+        </div>
       )}
     </form>
   );
