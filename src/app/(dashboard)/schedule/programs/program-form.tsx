@@ -405,7 +405,7 @@ export function ProgramForm({
 
         {removedSaved > 0 && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-            저장하면 기존 차수 {removedSaved}개가 삭제됩니다. 그 차수의 업무·교육생·첨부파일도 함께 삭제되며 되돌릴 수 없습니다.
+            저장하면 기존 차수 {removedSaved}개가 삭제됩니다. 그 차수의 업무·첨부파일도 함께 삭제되며 되돌릴 수 없습니다.
           </p>
         )}
         {state.error && <p className="text-destructive text-sm">{state.error}</p>}
@@ -511,7 +511,7 @@ function DeleteProgram({ id, year, name, from }: { id: string; year: number; nam
           <input type="hidden" name="year" value={year} />
           {from && <input type="hidden" name="from" value={from} />}
           <p className="w-full text-sm">
-            ‘{name}’과 모든 차수·업무·교육생·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
+            ‘{name}’과 모든 차수·업무·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
           </p>
           <Button type="submit" variant="destructive" size="sm" disabled={pending}>
             {pending ? "삭제 중..." : "삭제 확인"}

@@ -5,7 +5,7 @@ export default function TrainingsPage() {
   return (
     <PagePlaceholder
       title="교육 상세"
-      description="차수 기본정보와 체크리스트·교육생·예산·자료·활동 로그 탭을 확인합니다."
+      description="교육별 기본정보와 업무 진행, 예산·자료·결과·회고·활동 로그를 한곳에서 확인합니다."
       icon={GraduationCap}
     />
   );
