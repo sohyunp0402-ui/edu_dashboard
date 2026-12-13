@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Phase, ScheduleData, ScheduleProgram, ScheduleSession } from "@/lib/schedule";
-import { copyPreviousYearPrograms, type CopyState } from "./actions";
+import { bulkScheduleAction, type CopyState } from "./actions";
 import { nameWithSession, sessionLabel } from "@/lib/calendar-utils";
 
 type View = "compare" | "list" | "calendar";
@@ -112,10 +112,13 @@ export function ScheduleView({
   year,
   data,
   demoMode,
+  isAdmin = false,
 }: {
   year: number;
   data: ScheduleData;
   demoMode: boolean;
+  /** 관리자면 선택 삭제 가능 */
+  isAdmin?: boolean;
 }) {
   const prevYear = year - 1;
   const [view, setView] = useState<View>("compare");
@@ -203,7 +206,7 @@ export function ScheduleView({
         </div>
       </div>
 
-      {view === "compare" && <CompareView year={year} rows={rows} />}
+      {view === "compare" && <CompareView key={`${category}|${typeId}`} year={year} rows={rows} isAdmin={isAdmin} />}
       {view === "list" && <ListView year={year} prevYear={prevYear} curr={currPrograms} prev={prevPrograms} />}
       {view === "calendar" && <CalendarView year={year} programs={currPrograms} types={data.types} />}
     </div>
@@ -305,54 +308,114 @@ function SessionLines({ program }: { program: ScheduleProgram | null }) {
 // ------------------------------------------------------------
 const initialCopyState: CopyState = {};
 
-function CompareView({ year, rows }: { year: number; rows: CompareRow[] }) {
+/** 행 하나가 가리키는 교육 (올해 교육이 있으면 그것, 없으면 전년도 교육) */
+const rowKey = (r: CompareRow) => `${r.prev?.id ?? ""}:${r.curr?.id ?? ""}`;
+
+function CompareView({ year, rows, isAdmin }: { year: number; rows: CompareRow[]; isAdmin: boolean }) {
   const prevYear = year - 1;
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (prev: CopyState, formData: FormData) => {
-      const result = await copyPreviousYearPrograms(prev, formData);
-      if (result.success) setSelected(new Set());
+      const result = await bulkScheduleAction(prev, formData);
+      if (result.success) {
+        setSelected(new Set());
+        setConfirmDelete(false);
+      }
       return result;
     },
     initialCopyState
   );
 
-  const unplannedIds = rows.filter((r) => r.kind === "unplanned").map((r) => r.prev.id);
-  const visibleSelected = unplannedIds.filter((id) => selected.has(id));
-  const allChecked = unplannedIds.length > 0 && visibleSelected.length === unplannedIds.length;
+  const keys = rows.map(rowKey);
+  const chosen = rows.filter((r) => selected.has(rowKey(r)));
+  const allChecked = rows.length > 0 && chosen.length === rows.length;
+  const someChecked = chosen.length > 0 && !allChecked;
 
-  const toggle = (id: string) =>
+  // 선택한 행별로 할 수 있는 일
+  const toThisYear = chosen.flatMap((r) => (r.kind === "unplanned" ? [r.prev.id] : [])); // 전년도 → 올해
+  const toNextYear = chosen.flatMap((r) => (r.curr ? [r.curr.id] : [])); // 올해 → 다음 해
+  const toDelete = chosen.map((r) => (r.curr ?? r.prev)!);
+
+  const toggle = (key: string) =>
     setSelected((s) => {
       const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
 
   return (
     <div className="space-y-3">
       <form action={formAction} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-muted/40 px-4 py-3">
-        <input type="hidden" name="targetYear" value={year} />
-        {visibleSelected.map((id) => (
-          <input key={id} type="hidden" name="programId" value={id} />
+        <input type="hidden" name="year" value={year} />
+        {toThisYear.map((id) => (
+          <input key={`t${id}`} type="hidden" name="thisId" value={id} />
         ))}
+        {toNextYear.map((id) => (
+          <input key={`n${id}`} type="hidden" name="nextId" value={id} />
+        ))}
+        {confirmDelete &&
+          toDelete.map((p) => <input key={`d${p.id}`} type="hidden" name="deleteId" value={p.id} />)}
         <span className="text-sm font-medium">
-          {visibleSelected.length > 0
-            ? `${visibleSelected.length}개 선택됨`
-            : `미계획 교육을 선택해 ${year}년 계획으로 복사하세요`}
+          {chosen.length > 0 ? `${chosen.length}개 선택됨` : "교육을 선택해 복사하거나 삭제하세요"}
         </span>
-        <span className="text-muted-foreground text-sm">함께 복사:</span>
+        <span className="text-muted-foreground text-sm">복사할 때 함께:</span>
         <CheckOption name="copyVendor" label="업체" />
         <CheckOption name="copyCenter" label="연수원" />
         <CheckOption name="copyInstructor" label="강사" />
-        <Button type="submit" size="sm" disabled={pending || visibleSelected.length === 0} className="ml-auto">
-          <Copy />
-          {pending ? "복사 중..." : `${year}년 계획으로 복사`}
-        </Button>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button type="submit" name="mode" value="copyThis" size="sm" disabled={pending || toThisYear.length === 0}>
+            <Copy />
+            {year}년 계획으로 복사{toThisYear.length > 0 && ` (${toThisYear.length})`}
+          </Button>
+          <Button
+            type="submit"
+            name="mode"
+            value="copyNext"
+            size="sm"
+            variant="outline"
+            disabled={pending || toNextYear.length === 0}
+          >
+            <Copy />
+            {year + 1}년으로 복사{toNextYear.length > 0 && ` (${toNextYear.length})`}
+          </Button>
+          {isAdmin && !confirmDelete && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={pending || toDelete.length === 0}
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 />
+              선택 삭제{toDelete.length > 0 && ` (${toDelete.length})`}
+            </Button>
+          )}
+        </div>
+        {confirmDelete && (
+          <div className="w-full space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+            <p>
+              아래 교육 {toDelete.length}개와 모든 일정·업무·교육생·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
+            </p>
+            <p className="text-xs">{toDelete.map((p) => `${p.year}년 ${p.name}`).join(", ")}</p>
+            <div className="flex gap-2">
+              <Button type="submit" name="mode" value="delete" size="sm" variant="destructive" disabled={pending || toDelete.length === 0}>
+                {pending ? "삭제 중..." : "삭제 확인"}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                취소
+              </Button>
+            </div>
+          </div>
+        )}
         {state.error && <p className="text-destructive w-full text-sm">{state.error}</p>}
         {state.success && <p className="w-full text-sm text-green-700 dark:text-green-400">{state.success}</p>}
         <p className="text-muted-foreground w-full text-xs">
-          일자는 1년 뒤로 옮기고 진행 단계는 ‘기획’으로 시작합니다. 담당자와 예산은 그대로, 체크리스트 업무는 새로 만들어집니다.
+          ‘{year}년 계획으로 복사’는 선택한 미계획 교육({prevYear}년)을, ‘{year + 1}년으로 복사’는 선택한 {year}년 교육을 1년 뒤로 옮겨
+          등록합니다. 진행 단계는 ‘기획’으로 시작하고 담당자·예산은 그대로, 체크리스트 업무는 새로 만들어집니다. 이미 복사된 교육은
+          건너뜁니다.
         </p>
       </form>
 
@@ -363,20 +426,17 @@ function CompareView({ year, rows }: { year: number; rows: CompareRow[] }) {
               <TableHead className="w-10">
                 <input
                   type="checkbox"
-                  aria-label="미계획 교육 전체 선택"
+                  aria-label="교육 전체 선택"
                   className="size-4 align-middle"
-                  disabled={unplannedIds.length === 0}
+                  disabled={rows.length === 0}
                   checked={allChecked}
-                  onChange={() =>
-                    setSelected((s) => {
-                      const next = new Set(s);
-                      for (const id of unplannedIds) {
-                        if (allChecked) next.delete(id);
-                        else next.add(id);
-                      }
-                      return next;
-                    })
-                  }
+                  ref={(el) => {
+                    if (el) el.indeterminate = someChecked;
+                  }}
+                  onChange={() => {
+                    setConfirmDelete(false);
+                    setSelected(allChecked ? new Set() : new Set(keys));
+                  }}
                 />
               </TableHead>
               <TableHead>교육명</TableHead>
@@ -390,19 +450,25 @@ function CompareView({ year, rows }: { year: number; rows: CompareRow[] }) {
           <TableBody>
             {rows.map((r) => {
               const p = (r.curr ?? r.prev)!;
-              const key = `${r.prev?.id ?? ""}:${r.curr?.id ?? ""}`;
+              const key = rowKey(r);
+              const isChecked = selected.has(key);
               return (
-                <TableRow key={key} className={r.kind === "unplanned" ? "bg-red-50/50 dark:bg-red-950/20" : undefined}>
+                <TableRow
+                  key={key}
+                  data-state={isChecked ? "selected" : undefined}
+                  className={r.kind === "unplanned" ? "bg-red-50/50 dark:bg-red-950/20" : undefined}
+                >
                   <TableCell>
-                    {r.kind === "unplanned" && (
-                      <input
-                        type="checkbox"
-                        aria-label={`${p.name} 선택`}
-                        className="size-4 align-middle"
-                        checked={selected.has(r.prev.id)}
-                        onChange={() => toggle(r.prev.id)}
-                      />
-                    )}
+                    <input
+                      type="checkbox"
+                      aria-label={`${p.name} 선택`}
+                      className="size-4 align-middle"
+                      checked={isChecked}
+                      onChange={() => {
+                        setConfirmDelete(false);
+                        toggle(key);
+                      }}
+                    />
                   </TableCell>
                   <TableCell className="font-medium">
                     <ProgramLink program={p} />
@@ -617,69 +683,126 @@ function CalendarView({
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
-        <div className="grid min-w-[720px] grid-cols-7">
-          {WEEKDAYS.map((w, i) => (
-            <div
-              key={w}
-              className={`border-b px-2 py-1.5 text-center text-xs font-medium ${
-                i === 0 ? "text-red-600" : i === 6 ? "text-blue-600" : "text-muted-foreground"
-              }`}
-            >
-              {w}
-            </div>
-          ))}
-          {cells.map((date, i) => {
-            const daySessions = date
-              ? sessions.filter((r) => r.session.startDate <= date && r.session.endDate >= date)
-              : [];
-            return (
+        <div className="min-w-[720px]">
+          <div className="grid grid-cols-7">
+            {WEEKDAYS.map((w, i) => (
               <div
-                key={date ?? `empty-${i}`}
-                className={`min-h-28 border-b p-1.5 ${i % 7 !== 6 ? "border-r" : ""} ${date ? "" : "bg-muted/30"}`}
+                key={w}
+                className={`border-b px-2 py-1.5 text-center text-xs font-medium ${
+                  i === 0 ? "text-red-600" : i === 6 ? "text-blue-600" : "text-muted-foreground"
+                }`}
               >
-                {date && (
-                  <>
-                    <div
-                      className={`mb-1 text-xs ${
-                        date === today
-                          ? "bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full"
-                          : i % 7 === 0
-                            ? "text-red-600"
-                            : i % 7 === 6
-                              ? "text-blue-600"
-                              : "text-muted-foreground"
-                      }`}
-                    >
-                      {parts(date).d}
-                    </div>
-                    <ul className="space-y-1">
-                      {daySessions.map(({ program, session }) => (
-                        <li
-                          key={session.id}
-                          title={[
-                            nameWithSession(program.name, session.sessionNo, program.sessions.length),
-                            dateRange(session),
-                            `유형: ${program.typeName}`,
-                            `담당자: ${session.ownerName ?? "미지정"}`,
-                            `상태: ${session.phase}`,
-                          ].join("\n")}
-                          className="line-clamp-2 rounded-sm border-l-[3px] px-1.5 py-0.5 text-xs leading-snug break-keep"
-                          style={{ borderLeftColor: program.typeColor, backgroundColor: `${program.typeColor}1f` }}
-                        >
-                          <Link href={`/schedule/programs/${program.id}`} className="hover:underline">
-                            {program.name}
-                            {program.sessions.length > 1 && <span className="opacity-70"> {session.sessionNo}차</span>}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
+                {w}
               </div>
-            );
-          })}
+            ))}
+          </div>
+          {Array.from({ length: cells.length / 7 }, (_, w) => (
+            <CalendarWeek key={w} week={cells.slice(w * 7, w * 7 + 7)} sessions={sessions} today={today} last={w === cells.length / 7 - 1} />
+          ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+const WEEK_BAR_H = 22;
+const WEEK_BAR_GAP = 3;
+const WEEK_DAY_HEAD = 26;
+
+/** 한 주 — 같은 교육 일정은 날짜칸을 가로질러 한 줄 막대로 표시 */
+function CalendarWeek({
+  week,
+  sessions,
+  today,
+  last,
+}: {
+  week: (string | null)[];
+  sessions: SessionRow[];
+  today: string;
+  last: boolean;
+}) {
+  const dates = week.filter((d): d is string => d !== null);
+  const first = dates[0];
+  const end = dates[dates.length - 1];
+
+  const segs = sessions
+    .filter(({ session: s }) => s.startDate <= end && s.endDate >= first)
+    .map((row) => {
+      const a = row.session.startDate < first ? first : row.session.startDate;
+      const b = row.session.endDate > end ? end : row.session.endDate;
+      return {
+        ...row,
+        startCol: week.indexOf(a),
+        endCol: week.indexOf(b),
+        isStart: row.session.startDate >= first,
+        isEnd: row.session.endDate <= end,
+      };
+    })
+    .sort((x, y) => x.startCol - y.startCol || y.endCol - y.startCol - (x.endCol - x.startCol));
+
+  // 겹치면 아래 줄로
+  const laneEnds: number[] = [];
+  const placed = segs.map((seg) => {
+    let lane = laneEnds.findIndex((e) => e < seg.startCol);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(seg.endCol);
+    } else laneEnds[lane] = seg.endCol;
+    return { ...seg, lane };
+  });
+  const height = WEEK_DAY_HEAD + Math.max(laneEnds.length, 3) * (WEEK_BAR_H + WEEK_BAR_GAP) + 6;
+
+  return (
+    <div className={`relative grid grid-cols-7 ${last ? "" : "border-b"}`} style={{ height }}>
+      {week.map((date, i) => (
+        <div key={date ?? `empty-${i}`} className={`p-1.5 ${i !== 6 ? "border-r" : ""} ${date ? "" : "bg-muted/30"}`}>
+          {date && (
+            <div
+              className={`text-xs ${
+                date === today
+                  ? "bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full"
+                  : i === 0
+                    ? "text-red-600"
+                    : i === 6
+                      ? "text-blue-600"
+                      : "text-muted-foreground"
+              }`}
+            >
+              {parts(date).d}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {placed.map(({ program, session, startCol, endCol, isStart, isEnd, lane }) => (
+        <Link
+          key={`${session.id}-${startCol}`}
+          href={`/schedule/programs/${program.id}`}
+          title={[
+            nameWithSession(program.name, session.sessionNo, program.sessions.length),
+            dateRange(session),
+            `유형: ${program.typeName}`,
+            `담당자: ${session.ownerName ?? "미지정"}`,
+            `상태: ${session.phase}`,
+          ].join("\n")}
+          className={`absolute truncate px-1.5 text-xs hover:underline ${isStart ? "rounded-l-sm border-l-[3px]" : ""} ${
+            isEnd ? "rounded-r-sm" : ""
+          }`}
+          style={{
+            left: `calc(${(startCol / 7) * 100}% + ${isStart ? 4 : 0}px)`,
+            width: `calc(${((endCol - startCol + 1) / 7) * 100}% - ${(isStart ? 4 : 0) + (isEnd ? 4 : 0)}px)`,
+            top: WEEK_DAY_HEAD + lane * (WEEK_BAR_H + WEEK_BAR_GAP),
+            height: WEEK_BAR_H,
+            lineHeight: `${WEEK_BAR_H}px`,
+            borderLeftColor: program.typeColor,
+            backgroundColor: `${program.typeColor}1f`,
+          }}
+        >
+          {!isStart && "◀ "}
+          {program.name}
+          {program.sessions.length > 1 && <span className="opacity-70"> {session.sessionNo}차</span>}
+        </Link>
+      ))}
     </div>
   );
 }

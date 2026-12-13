@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, Plus, Upload } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/demo";
+import { getCurrentUser } from "@/lib/auth";
 import {
   MIN_YEAR,
   currentYear,
@@ -27,9 +28,9 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
   const canNext = year < maxYear();
 
   const demoMode = isDemoMode();
-  const result = demoMode
-    ? { ok: true as const, data: demoSchedule() }
-    : await loadSchedule([prevYear, year]);
+  const [result, user] = demoMode
+    ? [{ ok: true as const, data: demoSchedule() }, null]
+    : await Promise.all([loadSchedule([prevYear, year]), getCurrentUser()]);
 
   return (
     <div className="flex h-full flex-col gap-6">
@@ -97,6 +98,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
             programs: result.data.programs.filter((p) => p.year === year || p.year === prevYear),
           }}
           demoMode={demoMode}
+          isAdmin={user?.role === "관리자"}
         />
       ) : result.reason === "migration" ? (
         <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
