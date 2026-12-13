@@ -15,6 +15,9 @@ export type SessionInput = {
   instructor_name: string;
 };
 
+import { emptyReview, toReview, type ProgramReview } from "@/lib/review";
+export { REVIEW_KEYS, emptyReview, toReview, type ProgramReview } from "@/lib/review";
+
 /** 폼 전체 값 — save_program(p jsonb) 에 그대로 전달 */
 export type ProgramInput = {
   id?: string;
@@ -26,6 +29,8 @@ export type ProgramInput = {
   target_criteria: string;
   is_mandatory: boolean;
   sessions: SessionInput[];
+  /** 교육 결과·회고. null = DB에 review 컬럼이 아직 없음(007 미실행) */
+  review?: ProgramReview | null;
 };
 
 export type FormOptions = {
@@ -123,6 +128,16 @@ export async function loadProgram(
   if (error) return { ok: false, ...toError(error) };
   if (!data) return { ok: true, data: null };
 
+  // 회고는 따로 조회 — 007 SQL 전이라 컬럼이 없어도 수정 화면은 열리게
+  const reviewRes = await supabase.from("programs").select("review").eq("id", id).maybeSingle();
+  let review: ProgramReview | null;
+  if (reviewRes.error) {
+    if (!MISSING.includes(reviewRes.error.code)) return { ok: false, ...toError(reviewRes.error) };
+    review = null;
+  } else {
+    review = toReview((reviewRes.data as { review?: unknown } | null)?.review);
+  }
+
   const row = data as unknown as ProgramRow;
   return {
     ok: true,
@@ -135,6 +150,7 @@ export async function loadProgram(
       purpose: row.purpose ?? "",
       target_criteria: row.target_criteria ?? "",
       is_mandatory: row.is_mandatory,
+      review,
       sessions: [...row.sessions]
         .sort((a, b) => a.session_no - b.session_no)
         .map((s) => ({
@@ -186,6 +202,17 @@ export function demoProgram(id: string): ProgramInput | null {
     purpose: "",
     target_criteria: "",
     is_mandatory: false,
+    review: {
+      ...emptyReview(),
+      ...(p.year < new Date().getFullYear()
+        ? {
+            satisfaction: "4.5",
+            respondents: "24",
+            survey_summary: "전반적으로 만족. 실습 시간이 더 필요하다는 의견 다수",
+            next_actions: "실습 비중을 30% → 50%로 확대",
+          }
+        : {}),
+    },
     sessions: p.sessions.map((s) => ({
       id: s.id,
       start_date: s.startDate,

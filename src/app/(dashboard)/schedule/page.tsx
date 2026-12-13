@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, Upload } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/demo";
 import {
@@ -41,6 +41,14 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
+        <a href="/schedule/import/template" download className={buttonVariants({ variant: "outline" })}>
+          <Download />
+          양식 다운로드
+        </a>
+        <Link href={`/schedule/import?year=${year}`} className={buttonVariants({ variant: "outline" })}>
+          <Upload />
+          엑셀 업로드
+        </Link>
         <Link href={`/schedule/programs/new?year=${year}`} className={buttonVariants()}>
           <Plus />
           교육 등록

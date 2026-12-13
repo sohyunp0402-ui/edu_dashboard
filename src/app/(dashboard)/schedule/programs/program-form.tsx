@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PHASES } from "@/lib/phases";
 import type { FormOptions, ProgramInput, SessionInput } from "@/lib/programs";
+import { emptyReview, type ProgramReview } from "@/lib/review";
 import { deleteProgram, saveProgram, type FormState } from "./actions";
 
 type SessionRow = SessionInput & { key: string };
@@ -72,8 +73,17 @@ export function ProgramForm({
       })
     );
 
+  // 교육 결과·회고 (수정 화면에서만). null = DB 준비 전(007 미실행)
+  const [review, setReview] = useState<ProgramReview | null>(() =>
+    initial.review === null ? null : { ...emptyReview(), ...initial.review }
+  );
+  const setReviewField = (k: keyof ProgramReview, v: string) => setReview((r) => (r ? { ...r, [k]: v } : r));
+
+  const { review: _initialReview, ...programFields } = program;
+  void _initialReview;
   const payload = JSON.stringify({
-    ...program,
+    ...programFields,
+    ...(isEdit && review ? { review } : {}),
     sessions: sessions.map((row) => {
       const { key, ...s } = row;
       void key;
@@ -339,6 +349,8 @@ export function ProgramForm({
           </p>
         </section>
 
+        {isEdit && <ReviewSection review={review} onChange={setReviewField} />}
+
         {removedSaved > 0 && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
             저장하면 기존 차수 {removedSaved}개가 삭제됩니다. 그 차수의 업무·교육생·첨부파일도 함께 삭제되며 되돌릴 수 없습니다.
@@ -358,6 +370,75 @@ export function ProgramForm({
 
       {isEdit && isAdmin && <DeleteProgram id={initial.id!} year={initial.year} name={initial.name} />}
     </div>
+  );
+}
+
+const REVIEW_TEXT_FIELDS: { key: keyof ProgramReview; label: string; placeholder: string; rows: number }[] = [
+  { key: "survey_summary", label: "만족도 조사 결과", placeholder: "예: 항목별 점수, 주요 응답 요약", rows: 3 },
+  { key: "content", label: "강의 내용", placeholder: "예: 모듈 구성, 실습 내용, 사용 교재", rows: 3 },
+  { key: "instructor_review", label: "강사 평가", placeholder: "예: 전달력·전문성, 재섭외 의향", rows: 2 },
+  { key: "feedback", label: "교육생 후기", placeholder: "예: 인상 깊은 후기, 개선 요청", rows: 3 },
+  { key: "issues", label: "특이사항", placeholder: "예: 불참자, 일정 변경, 시설 문제", rows: 2 },
+  { key: "next_actions", label: "다음 교육 반영 사항", placeholder: "예: 실습 시간 확대, 사전 과제 추가", rows: 3 },
+  { key: "memo", label: "기타 메모", placeholder: "", rows: 2 },
+];
+
+function ReviewSection({
+  review,
+  onChange,
+}: {
+  review: ProgramReview | null;
+  onChange: (k: keyof ProgramReview, v: string) => void;
+}) {
+  return (
+    <section className="space-y-4 rounded-lg border p-4">
+      <div>
+        <h2 className="font-medium">교육 결과·회고</h2>
+        <p className="text-muted-foreground mt-0.5 text-xs">
+          교육 전체(모든 차수)에 대한 결과를 기록합니다. 다음 해 교육을 기획할 때 참고하세요.
+        </p>
+      </div>
+      {review === null ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          이 기능을 쓰려면 Supabase SQL Editor에서 <code>supabase/sql/007_program_review.sql</code> 을 한 번 실행해야 합니다.
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="전체 만족도" hint="5점 만점">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={5}
+              step={0.01}
+              value={review.satisfaction}
+              onChange={(e) => onChange("satisfaction", e.target.value)}
+              placeholder="예: 4.5"
+            />
+          </Field>
+          <Field label="응답 인원" hint="명">
+            <Input
+              inputMode="numeric"
+              value={review.respondents}
+              onChange={(e) => onChange("respondents", e.target.value.replace(/[^\d]/g, ""))}
+              placeholder="예: 24"
+            />
+          </Field>
+          {REVIEW_TEXT_FIELDS.map((f) => (
+            <Field key={f.key} label={f.label} className="sm:col-span-2 lg:col-span-4">
+              <textarea
+                className={textareaClass}
+                rows={f.rows}
+                value={review[f.key]}
+                onChange={(e) => onChange(f.key, e.target.value)}
+                maxLength={3000}
+                placeholder={f.placeholder}
+              />
+            </Field>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

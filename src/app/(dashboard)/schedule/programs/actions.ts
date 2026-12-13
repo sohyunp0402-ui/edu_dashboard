@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
 import { PHASES, isSelectableYear } from "@/lib/schedule";
-import type { ProgramInput, SessionInput } from "@/lib/programs";
+import { REVIEW_KEYS, emptyReview, type ProgramInput, type ProgramReview, type SessionInput } from "@/lib/programs";
 
 export type FormState = { error?: string };
 
@@ -21,6 +21,18 @@ function isRealDate(v: string) {
   const [y, m, d] = v.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** 만족도·응답 인원 형식 검사 (값을 정리하고, 문제가 있으면 안내 문구 반환) */
+function checkReview(review: ProgramReview): string | null {
+  if (review.satisfaction) {
+    const n = Number(review.satisfaction);
+    if (!Number.isFinite(n) || n < 0 || n > 5) return "전체 만족도는 0~5 사이 숫자로 입력해주세요.";
+    review.satisfaction = String(Math.round(n * 100) / 100);
+  }
+  review.respondents = review.respondents.replace(/[,명\s]/g, "");
+  if (review.respondents && !/^\d+$/.test(review.respondents)) return "응답 인원은 숫자로 입력해주세요.";
+  return null;
 }
 
 /** 클라이언트에서 온 JSON 을 검사해 save_program 에 넘길 값으로 정리 */
@@ -84,10 +96,22 @@ function parsePayload(raw: unknown): { ok: true; value: ProgramInput } | { ok: f
     });
   }
 
+  // 교육 결과·회고 — 수정 화면에서만 보냄 (없으면 건드리지 않음)
+  let review: ProgramReview | undefined;
+  if (id && p.review && typeof p.review === "object") {
+    review = emptyReview();
+    const rawReview = p.review as Record<string, unknown>;
+    for (const k of REVIEW_KEYS) review[k] = str(rawReview[k], 3000);
+    const err = checkReview(review);
+    if (err) return { ok: false, error: err };
+  }
+
   return {
     ok: true,
     value: {
+      review,
       id,
+
       year,
       name,
       training_type_id: typeId,
@@ -110,7 +134,8 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
   if (!parsed.ok) return { error: parsed.error };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("save_program", { p: parsed.value });
+  const { review, ...program } = parsed.value;
+  const { error } = await supabase.rpc("save_program", { p: program });
   if (error) {
     console.error(`교육 저장 실패 (${error.code}): ${error.message}`);
     if (MISSING_FN.includes(error.code)) {
@@ -121,8 +146,23 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
     return { error: `저장하지 못했습니다: ${error.message}` };
   }
 
+  // 교육 결과·회고 저장 (programs.review)
+  if (review && program.id) {
+    const { error: reviewError } = await supabase.from("programs").update({ review }).eq("id", program.id);
+    if (reviewError) {
+      console.error(`교육 회고 저장 실패 (${reviewError.code}): ${reviewError.message}`);
+      revalidatePath("/schedule");
+      const missing = ["42703", "PGRST204"].includes(reviewError.code);
+      return {
+        error: missing
+          ? "교육 정보와 차수는 저장됐지만, 교육 결과·회고는 저장하지 못했습니다. supabase/sql/007_program_review.sql 을 SQL Editor에서 실행해주세요."
+          : `교육 정보와 차수는 저장됐지만, 교육 결과·회고는 저장하지 못했습니다: ${reviewError.message}`,
+      };
+    }
+  }
+
   revalidatePath("/schedule");
-  redirect(`/schedule?year=${parsed.value.year}`);
+  redirect(`/schedule?year=${program.year}`);
 }
 
 export async function deleteProgram(_prev: FormState, formData: FormData): Promise<FormState> {
