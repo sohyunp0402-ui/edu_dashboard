@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Kanban,
   GraduationCap,
-  Users,
   Building2,
   Settings,
 } from "lucide-react";
@@ -29,7 +28,6 @@ const NAV_ITEMS = [
   { title: "연간 일정", href: "/schedule", icon: CalendarDays },
   { title: "업무 보드", href: "/tasks", icon: Kanban },
   { title: "교육 상세", href: "/trainings", icon: GraduationCap },
-  { title: "교육생 이력", href: "/trainees", icon: Users },
   { title: "업체·강사", href: "/vendors", icon: Building2 },
   { title: "설정", href: "/settings", icon: Settings },
 ];

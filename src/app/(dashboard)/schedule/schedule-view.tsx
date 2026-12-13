@@ -397,7 +397,7 @@ function CompareView({ year, rows, isAdmin }: { year: number; rows: CompareRow[]
         {confirmDelete && (
           <div className="w-full space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
             <p>
-              아래 교육 {toDelete.length}개와 모든 일정·업무·교육생·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
+              아래 교육 {toDelete.length}개와 모든 일정·업무·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
             </p>
             <p className="text-xs">{toDelete.map((p) => `${p.year}년 ${p.name}`).join(", ")}</p>
             <div className="flex gap-2">
