@@ -8,8 +8,9 @@ import { ProgramForm } from "../program-form";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EditProgramPage({ params }: PageProps<"/schedule/programs/[id]">) {
+export default async function EditProgramPage({ params, searchParams }: PageProps<"/schedule/programs/[id]">) {
   const { id } = await params;
+  const from = (await searchParams).from === "home" ? "home" : undefined;
   const demoMode = isDemoMode();
 
   if (demoMode) {
@@ -17,7 +18,7 @@ export default async function EditProgramPage({ params }: PageProps<"/schedule/p
     return (
       <FormShell title={program ? `교육 수정 · ${program.name}` : "교육 수정"} backYear={program?.year ?? currentYear()}>
         {program ? (
-          <ProgramForm initial={program} options={demoFormOptions()} isAdmin={false} demoMode />
+          <ProgramForm initial={program} options={demoFormOptions()} isAdmin={false} demoMode from={from} />
         ) : (
           <NotFound />
         )}
@@ -49,6 +50,7 @@ export default async function EditProgramPage({ params }: PageProps<"/schedule/p
           options={options.data}
           isAdmin={user?.role === "관리자"}
           demoMode={false}
+          from={from}
         />
       ) : (
         <NotFound />

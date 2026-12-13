@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import type { Phase, ScheduleData, ScheduleProgram, ScheduleSession } from "@/lib/schedule";
 import { copyPreviousYearPrograms, type CopyState } from "./actions";
+import { nameWithSession, sessionLabel } from "@/lib/calendar-utils";
 
 type View = "compare" | "list" | "calendar";
 
@@ -151,12 +152,12 @@ export function ScheduleView({
         <SummaryCard
           label={`${prevYear}년 실적`}
           value={`교육 ${prevPrograms.length}개`}
-          sub={`차수 ${sessionCount(prevPrograms)}개`}
+          sub={`일정 ${sessionCount(prevPrograms)}건`}
         />
         <SummaryCard
           label={`${year}년 계획`}
           value={`교육 ${currPrograms.length}개`}
-          sub={`차수 ${sessionCount(currPrograms)}개`}
+          sub={`일정 ${sessionCount(currPrograms)}건`}
         />
         <SummaryCard
           label="미계획"
@@ -286,12 +287,12 @@ function PhaseBadge({ phase }: { phase: Phase }) {
 
 function SessionLines({ program }: { program: ScheduleProgram | null }) {
   if (!program) return <span className="text-muted-foreground">—</span>;
-  if (program.sessions.length === 0) return <span className="text-muted-foreground text-xs">차수 없음</span>;
+  if (program.sessions.length === 0) return <span className="text-muted-foreground text-xs">일정 없음</span>;
   return (
     <ul className="space-y-0.5 text-xs">
       {program.sessions.map((s) => (
         <li key={s.id} className="whitespace-nowrap">
-          <span className="text-muted-foreground mr-1">{s.sessionNo}차</span>
+          {program.sessions.length > 1 && <span className="text-muted-foreground mr-1">{s.sessionNo}차</span>}
           {dateRange(s)}
         </li>
       ))}
@@ -495,7 +496,7 @@ function SessionTable({ title, rows, muted }: { title: string; rows: SessionRow[
   return (
     <section className={muted ? "rounded-lg border bg-muted/30" : "rounded-lg border"}>
       <h2 className="border-b px-4 py-2.5 text-sm font-medium">
-        {title} <span className="text-muted-foreground font-normal">· 차수 {rows.length}개</span>
+        {title} <span className="text-muted-foreground font-normal">· 일정 {rows.length}건</span>
       </h2>
       <Table>
         <TableHeader>
@@ -517,7 +518,9 @@ function SessionTable({ title, rows, muted }: { title: string; rows: SessionRow[
               <TableCell>
                 <TypeBadge program={program} />
               </TableCell>
-              <TableCell>{session.sessionNo}차</TableCell>
+              <TableCell>
+                {sessionLabel(session.sessionNo, program.sessions.length) || <span className="text-muted-foreground">—</span>}
+              </TableCell>
               <TableCell className="whitespace-nowrap">{dateRange(session)}</TableCell>
               <TableCell>{session.ownerName ?? <span className="text-muted-foreground">미지정</span>}</TableCell>
               <TableCell>
@@ -528,7 +531,7 @@ function SessionTable({ title, rows, muted }: { title: string; rows: SessionRow[
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
-                등록된 차수가 없습니다.
+                등록된 일정이 없습니다.
               </TableCell>
             </TableRow>
           )}
@@ -589,7 +592,7 @@ function CalendarView({
               key={i}
               type="button"
               onClick={() => setMonth(i + 1)}
-              aria-label={`${i + 1}월, 차수 ${n}개`}
+              aria-label={`${i + 1}월, 일정 ${n}건`}
               className={
                 month === i + 1
                   ? "bg-primary text-primary-foreground rounded-md px-2 py-1 text-xs"
@@ -654,7 +657,7 @@ function CalendarView({
                         <li
                           key={session.id}
                           title={[
-                            `${program.name} ${session.sessionNo}차`,
+                            nameWithSession(program.name, session.sessionNo, program.sessions.length),
                             dateRange(session),
                             `유형: ${program.typeName}`,
                             `담당자: ${session.ownerName ?? "미지정"}`,
@@ -664,7 +667,8 @@ function CalendarView({
                           style={{ borderLeftColor: program.typeColor, backgroundColor: `${program.typeColor}1f` }}
                         >
                           <Link href={`/schedule/programs/${program.id}`} className="hover:underline">
-                            {program.name} <span className="opacity-70">{session.sessionNo}차</span>
+                            {program.name}
+                            {program.sessions.length > 1 && <span className="opacity-70"> {session.sessionNo}차</span>}
                           </Link>
                         </li>
                       ))}

@@ -13,6 +13,8 @@ export type SessionInput = {
   vendor_name: string;
   center_name: string;
   instructor_name: string;
+  /** 주요 일정·시험 (008) */
+  is_key?: boolean;
 };
 
 import { emptyReview, toReview, type ProgramReview } from "@/lib/review";
@@ -31,7 +33,19 @@ export type ProgramInput = {
   sessions: SessionInput[];
   /** 교육 결과·회고. null = DB에 review 컬럼이 아직 없음(007 미실행) */
   review?: ProgramReview | null;
+  /** 달력·간트 차트 표시 색상 (#RRGGBB, 빈 값 = 교육 유형 색상) — 008 */
+  color?: string;
+  /** 표시 색상·주요 일정 컬럼이 DB에 있는지 (008 실행 여부). 화면 표시용, 저장하지 않음 */
+  displayReady?: boolean;
 };
+
+/** 008(표시 색상·주요 일정) 컬럼이 있는지 확인 */
+export async function loadDisplayReady(): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("programs").select("color").limit(1);
+  if (error && !MISSING.includes(error.code)) console.error(`표시 색상 확인 실패 (${error.code}): ${error.message}`);
+  return !error;
+}
 
 export type FormOptions = {
   types: { id: string; name: string; color: string }[];
@@ -138,6 +152,19 @@ export async function loadProgram(
     review = toReview((reviewRes.data as { review?: unknown } | null)?.review);
   }
 
+  // 표시 색상·주요 일정도 따로 조회 — 008 SQL 전이어도 열리게
+  const [colorRes, keyRes] = await Promise.all([
+    supabase.from("programs").select("color").eq("id", id).maybeSingle(),
+    supabase.from("sessions").select("id, is_key").eq("program_id", id),
+  ]);
+  const displayError = colorRes.error ?? keyRes.error;
+  if (displayError && !MISSING.includes(displayError.code)) return { ok: false, ...toError(displayError) };
+  const displayReady = !displayError;
+  const color = displayReady ? ((colorRes.data as { color: string | null } | null)?.color ?? "") : "";
+  const keyIds = new Set(
+    displayReady ? ((keyRes.data ?? []) as { id: string; is_key: boolean }[]).filter((s) => s.is_key).map((s) => s.id) : []
+  );
+
   const row = data as unknown as ProgramRow;
   return {
     ok: true,
@@ -151,6 +178,8 @@ export async function loadProgram(
       target_criteria: row.target_criteria ?? "",
       is_mandatory: row.is_mandatory,
       review,
+      color,
+      displayReady,
       sessions: [...row.sessions]
         .sort((a, b) => a.session_no - b.session_no)
         .map((s) => ({
@@ -164,6 +193,7 @@ export async function loadProgram(
           vendor_name: s.vendor?.company_name ?? "",
           center_name: s.center?.name ?? "",
           instructor_name: s.instructor?.name ?? "",
+          is_key: keyIds.has(s.id),
         })),
     },
   };
@@ -202,6 +232,8 @@ export function demoProgram(id: string): ProgramInput | null {
     purpose: "",
     target_criteria: "",
     is_mandatory: false,
+    color: "",
+    displayReady: true,
     review: {
       ...emptyReview(),
       ...(p.year < new Date().getFullYear()
