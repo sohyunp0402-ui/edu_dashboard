@@ -306,9 +306,11 @@ function TaskCard({
       <div className="mt-1 flex items-center gap-1.5 text-xs">
         <span className="bg-muted text-muted-foreground rounded px-1 py-px">{task.phase}</span>
         {sessionLabel && <span className="text-muted-foreground">{sessionLabel}</span>}
-        <span className={dueClass} title={task.dueDate ? `기한 ${shortDate(task.dueDate, true)}` : undefined}>
-          {dueText}
-        </span>
+        {task.dueDate && (
+          <span className={dueClass} title={`기한 ${shortDate(task.dueDate, true)}`}>
+            {dueText}
+          </span>
+        )}
       </div>
       <div className="mt-1.5 flex items-center gap-1">
         <select
