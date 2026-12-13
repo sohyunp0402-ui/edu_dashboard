@@ -66,17 +66,21 @@ export type BoardResult =
 /** 선택한 교육의 업무 (모든 일정) */
 export async function loadBoardTasks(sessionIds: string[]): Promise<BoardResult> {
   const supabase = await createClient();
-  const [tasksRes, usersRes] = await Promise.all([
-    sessionIds.length
-      ? supabase
-          .from("tasks")
-          .select("id, session_id, phase, title, assignee_id, due_date, status, memo, created_at")
-          .in("session_id", sessionIds)
-          .order("due_date", { ascending: true, nullsFirst: false })
-          .order("created_at", { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
+  // 업무 리스트 순서(sort_order, 011) → 기한 → 만든 순서. 011 실행 전이면 순서 없이 조회
+  const query = (withOrder: boolean) => {
+    let q = supabase
+      .from("tasks")
+      .select(`id, session_id, phase, title, assignee_id, due_date, status, memo, created_at${withOrder ? ", sort_order" : ""}`)
+      .in("session_id", sessionIds);
+    if (withOrder) q = q.order("sort_order", { ascending: true, nullsFirst: false });
+    return q.order("due_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true });
+  };
+  const [firstTry, usersRes] = await Promise.all([
+    sessionIds.length ? query(true) : Promise.resolve({ data: [], error: null }),
     supabase.rpc("user_display_names"),
   ]);
+  const tasksRes =
+    firstTry.error && (firstTry.error.code === "42703" || firstTry.error.code === "PGRST204") ? await query(false) : firstTry;
   const err = tasksRes.error ?? usersRes.error;
   if (err) {
     console.error("업무 조회 실패", { code: err.code, message: err.message });
@@ -97,7 +101,7 @@ export async function loadBoardTasks(sessionIds: string[]): Promise<BoardResult>
   return {
     ok: true,
     users,
-    tasks: ((tasksRes.data ?? []) as Row[]).map((r) => ({
+    tasks: ((tasksRes.data ?? []) as unknown as Row[]).map((r) => ({
       id: r.id,
       sessionId: r.session_id,
       phase: r.phase,
@@ -118,26 +122,37 @@ function firstDate(p: ScheduleProgram) {
 // ------------------------------------------------------------
 // 미리보기(데모) 데이터
 // ------------------------------------------------------------
-const DEMO_TEMPLATE: [string, string, number, "시작일" | "종료일"][] = [
-  ["기획", "교육 기획안 작성·결재", -60, "시작일"],
-  ["기획", "업체·강사 섭외 및 견적", -45, "시작일"],
-  ["기획", "장소·숙박 예약", -40, "시작일"],
-  ["모집", "대상자 선정 및 명단 확정", -30, "시작일"],
-  ["모집", "교육 안내메일 발송", -21, "시작일"],
-  ["운영", "교안·자료·물품 준비", -7, "시작일"],
-  ["운영", "리마인드 안내", -3, "시작일"],
-  ["운영", "출결 체크 및 현장 운영", 0, "시작일"],
-  ["운영", "만족도 설문 및 결과보고서", 7, "시작일"],
-  ["정산", "업체 정산 및 비용 처리", 30, "종료일"],
+// supabase/sql/011_task_list.sql 의 업무 리스트와 같게 유지
+// supabase/sql/011_task_list.sql 의 업무 리스트와 같게 유지
+const DEMO_TEMPLATE: [string, string][] = [
+  ["기획", "교육 일정 확정"],
+  ["기획", "e-HR 교육과정 추가"],
+  ["기획", "교육과정(연수원) 선정"],
+  ["기획", "예산 검토"],
+  ["기획", "커리큘럼 기획"],
+  ["기획", "교육 기획안 작성"],
+  ["기획", "기획안 최종 보고"],
+  ["기획", "교육대상자 1차 사전 안내"],
+  ["기획", "사업주 훈련 서류 취합 (강의장 평면도, 강사 서류 등)"],
+  ["기획", "사업주 훈련 과정인정 신청"],
+  ["기획", "사업주 훈련 실시신고 신청"],
+  ["기획", "교육 시행품의"],
+  ["시행", "교육 리마인드 안내"],
+  ["시행", "교육 안내자료 및 만족도 조사 제작"],
+  ["시행", "조 및 숙소배정표 확정"],
+  ["시행", "명찰 및 인쇄물 제작"],
+  ["시행", "배너/현수막 제작"],
+  ["시행", "간식 주문"],
+  ["시행", "선물 준비"],
+  ["시행", "사전 준비물 체크리스트 최종검토"],
+  ["정산", "세금계산서 확인"],
+  ["정산", "법인카드 사용 내역 확인"],
+  ["정산", "교육 결과보고서 작성 + 보고"],
+  ["정산", "일반비용 품의서 작성"],
+  ["정산", "전표 상신 및 자금계획 반영 + 가마감 + 초과 신청(필요 시)"],
 ];
 
 const DEMO_USERS: BoardUser[] = ["김하늘", "박지민", "이서준", "최유나"].map((name, i) => ({ id: `demo-u${i + 1}`, name }));
-
-function addDays(date: string, days: number) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 export function demoBoardList(year: number): BoardListResult {
   const programs = demoSchedule()
@@ -161,8 +176,7 @@ export function demoBoard(program: ScheduleProgram): BoardResult {
 function demoTasksFor(p: ScheduleProgram): BoardTask[] {
   return p.sessions.flatMap((s) => {
     const owner = DEMO_USERS.find((u) => u.name === s.ownerName) ?? null;
-    return DEMO_TEMPLATE.map(([phase, title, offset, base], i) => {
-      const due = addDays(base === "종료일" ? s.endDate : s.startDate, offset);
+    return DEMO_TEMPLATE.map(([phase, title], i) => {
       // 실제와 같이 처음에는 모두 '진행 전' (첫 교육만 몇 개 진행해 둔 모습)
       const status: TaskStatus = p.id.endsWith("-a") && s.sessionNo === 1 ? (i < 3 ? "완료" : i < 5 ? "진행 중" : "진행 전") : "진행 전";
       // 몇 개는 다른 담당자에게 나눠 둠 (담당자별 보기 확인용)
@@ -174,7 +188,7 @@ function demoTasksFor(p: ScheduleProgram): BoardTask[] {
         title,
         assigneeId: helper?.id ?? null,
         assigneeName: helper?.name ?? null,
-        dueDate: due,
+        dueDate: null,
         status,
         memo: "",
       };
