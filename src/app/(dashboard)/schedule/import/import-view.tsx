@@ -141,7 +141,7 @@ export function ImportView({ backYear, demoMode }: { backYear: number; demoMode:
                     <TableHead>교육명</TableHead>
                     <TableHead>유형</TableHead>
                     <TableHead>대분류</TableHead>
-                    <TableHead>차수·일자</TableHead>
+                    <TableHead>일자</TableHead>
                     <TableHead>담당자</TableHead>
                     <TableHead>결과</TableHead>
                   </TableRow>
@@ -162,7 +162,7 @@ export function ImportView({ backYear, demoMode }: { backYear: number; demoMode:
                         <ul className="space-y-0.5 text-xs whitespace-nowrap">
                           {p.sessions.map((s) => (
                             <li key={s.row}>
-                              <span className="text-muted-foreground mr-1">{s.no}차</span>
+                              {p.sessions.length > 1 && <span className="text-muted-foreground mr-1">{s.no}차</span>}
                               {range(s.startDate, s.endDate)}
                               <span className="text-muted-foreground ml-1">· {s.phase}</span>
                             </li>

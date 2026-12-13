@@ -93,6 +93,7 @@ function parsePayload(raw: unknown): { ok: true; value: ProgramInput } | { ok: f
       vendor_name: str(s.vendor_name, 100),
       center_name: str(s.center_name, 100),
       instructor_name: str(s.instructor_name, 100),
+      is_key: s.is_key === true,
     });
   }
 
@@ -106,11 +107,17 @@ function parsePayload(raw: unknown): { ok: true; value: ProgramInput } | { ok: f
     if (err) return { ok: false, error: err };
   }
 
+  // 표시 색상 (빈 값 = 교육 유형 색상)
+  const color = str(p.color, 7);
+  if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) return { ok: false, error: "표시 색상이 올바르지 않습니다." };
+
   return {
     ok: true,
     value: {
       review,
       id,
+      color,
+      displayReady: p.displayReady === true,
 
       year,
       name,
@@ -134,8 +141,8 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
   if (!parsed.ok) return { error: parsed.error };
 
   const supabase = await createClient();
-  const { review, ...program } = parsed.value;
-  const { error } = await supabase.rpc("save_program", { p: program });
+  const { review, color, displayReady, ...program } = parsed.value;
+  const { data: savedId, error } = await supabase.rpc("save_program", { p: program });
   if (error) {
     console.error(`교육 저장 실패 (${error.code}): ${error.message}`);
     if (MISSING_FN.includes(error.code)) {
@@ -144,6 +151,32 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
     // save_program 이 raise 한 안내 문구는 그대로 보여줌
     if (error.code === "P0001") return { error: error.message };
     return { error: `저장하지 못했습니다: ${error.message}` };
+  }
+
+  const programId = typeof savedId === "string" ? savedId : program.id;
+  // 홈 화면에서 들어왔으면 홈으로 돌아감
+  const back = formData.get("from") === "home" ? "/" : `/schedule?year=${program.year}`;
+
+  // 표시 색상·주요 일정 (008). 차수 번호는 save_program 이 입력 순서대로 1, 2, ... 로 매김
+  if (displayReady && programId) {
+    const keyNos = program.sessions.flatMap((s, i) => (s.is_key ? [i + 1] : []));
+    const results = await Promise.all([
+      supabase.from("programs").update({ color: color || null }).eq("id", programId),
+      supabase.from("sessions").update({ is_key: false }).eq("program_id", programId).eq("is_key", true),
+    ]);
+    let displayError = results.find((r) => r.error)?.error ?? null;
+    if (!displayError && keyNos.length) {
+      const r = await supabase.from("sessions").update({ is_key: true }).eq("program_id", programId).in("session_no", keyNos);
+      displayError = r.error;
+    }
+    if (displayError) {
+      console.error(`표시 색상·주요 일정 저장 실패 (${displayError.code}): ${displayError.message}`);
+      revalidatePath("/schedule");
+      revalidatePath("/");
+      // 새 교육은 이미 등록됐으니 다시 제출해 중복되지 않도록 수정 화면으로 이동
+      if (!program.id) redirect(`/schedule/programs/${programId}`);
+      return { error: `교육 정보와 차수는 저장됐지만, 표시 색상·주요 일정은 저장하지 못했습니다: ${displayError.message}` };
+    }
   }
 
   // 교육 결과·회고 저장 (programs.review)
@@ -162,7 +195,8 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
   }
 
   revalidatePath("/schedule");
-  redirect(`/schedule?year=${program.year}`);
+  revalidatePath("/");
+  redirect(back);
 }
 
 export async function deleteProgram(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -184,5 +218,7 @@ export async function deleteProgram(_prev: FormState, formData: FormData): Promi
   if (!data?.length) return { error: "삭제할 교육을 찾지 못했습니다. 화면을 새로고침해주세요." };
 
   revalidatePath("/schedule");
+  revalidatePath("/");
+  if (formData.get("from") === "home") redirect("/");
   redirect(isSelectableYear(year) ? `/schedule?year=${year}` : "/schedule");
 }

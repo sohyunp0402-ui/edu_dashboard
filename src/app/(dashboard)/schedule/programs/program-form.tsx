@@ -44,13 +44,18 @@ export function ProgramForm({
   options,
   isAdmin,
   demoMode,
+  from,
 }: {
   initial: ProgramInput;
   options: FormOptions;
   isAdmin: boolean;
   demoMode: boolean;
+  /** 홈에서 들어왔으면 저장·취소 후 홈으로 */
+  from?: "home";
 }) {
   const isEdit = !!initial.id;
+  const backHref = from === "home" ? "/" : `/schedule?year=${initial.year}`;
+  const typeColor = (id: string) => options.types.find((t) => t.id === id)?.color ?? "#64748b";
   const [program, setProgram] = useState(() => ({ ...initial }));
   const [sessions, setSessions] = useState<SessionRow[]>(() =>
     initial.sessions.length
@@ -116,6 +121,7 @@ export function ProgramForm({
 
       <form action={formAction} className="space-y-6">
         <input type="hidden" name="payload" value={payload} />
+        {from && <input type="hidden" name="from" value={from} />}
 
         <datalist id="category-options">
           {options.categories.map((c) => (
@@ -194,7 +200,33 @@ export function ProgramForm({
                 법정·필수 교육
               </label>
             </Field>
-            <Field label="교육 목적" className="sm:col-span-2 lg:col-span-4">
+            <Field label="표시 색상" hint="홈 달력·간트 차트" asDiv>
+              {program.displayReady ? (
+                <div className="flex h-8 items-center gap-3 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={!program.color}
+                      onChange={(e) =>
+                        set("color", e.target.checked ? "" : typeColor(program.training_type_id))
+                      }
+                    />
+                    유형 색상
+                  </label>
+                  <input
+                    type="color"
+                    aria-label="표시 색상 선택"
+                    className="h-7 w-10 cursor-pointer rounded border disabled:cursor-not-allowed disabled:opacity-60"
+                    value={program.color || typeColor(program.training_type_id)}
+                    onChange={(e) => set("color", e.target.value)}
+                  />
+                </div>
+              ) : (
+                <span className="text-muted-foreground text-xs leading-8">008 SQL 실행 후 설정할 수 있습니다</span>
+              )}
+            </Field>
+            <Field label="교육 목적·방향성" hint="홈 간트 차트의 비고에 표시" className="sm:col-span-2 lg:col-span-4">
               <textarea
                 className={textareaClass}
                 rows={2}
@@ -203,7 +235,7 @@ export function ProgramForm({
                 maxLength={1000}
               />
             </Field>
-            <Field label="대상 기준" className="sm:col-span-2 lg:col-span-4">
+            <Field label="대상 기준 (교육 대상)" className="sm:col-span-2 lg:col-span-4">
               <textarea
                 className={textareaClass}
                 rows={2}
@@ -219,7 +251,10 @@ export function ProgramForm({
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-medium">
-              차수 <span className="text-muted-foreground text-sm font-normal">{sessions.length}개</span>
+              교육 일정
+              {sessions.length > 1 && (
+                <span className="text-muted-foreground text-sm font-normal"> · 차수 {sessions.length}개</span>
+              )}
             </h2>
             <Button
               type="button"
@@ -228,7 +263,7 @@ export function ProgramForm({
               onClick={() => setSessions((rows) => [...rows, emptySession(rows[rows.length - 1])])}
             >
               <Plus />
-              차수 추가
+              {sessions.length > 1 ? "차수 추가" : "차수 추가 (같은 해 여러 번 진행 시)"}
             </Button>
           </div>
 
@@ -236,6 +271,8 @@ export function ProgramForm({
             const canRemove = sessions.length > 1 && (!s.id || isAdmin);
             return (
               <div key={s.key} className="space-y-3 rounded-lg border p-4">
+                {/* 일정이 하나면 차수 표시 없이 바로 입력 */}
+                {sessions.length > 1 && (
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">{i + 1}차</h3>
                   {canRemove ? (
@@ -255,6 +292,7 @@ export function ProgramForm({
                     )
                   )}
                 </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Field label="시작일" required>
                     <Input
@@ -340,12 +378,26 @@ export function ProgramForm({
                       maxLength={100}
                     />
                   </Field>
+                  {program.displayReady && (
+                    <Field label="주요 일정" hint="간트 차트 강조" asDiv>
+                      <label className="flex h-8 items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={!!s.is_key}
+                          onChange={(e) => setSession(s.key, { is_key: e.target.checked })}
+                        />
+                        주요 일정·시험
+                      </label>
+                    </Field>
+                  )}
                 </div>
               </div>
             );
           })}
           <p className="text-muted-foreground text-xs">
-            새 차수를 저장하면 교육 유형의 체크리스트 업무가 마감일과 함께 자동으로 만들어집니다. 정산기한은 종료일 + 30일입니다.
+            차수는 선택입니다. 같은 해에 여러 번 진행할 때만 ‘차수 추가’로 1차, 2차...를 나눠 입력하세요. 새 일정을 저장하면 교육 유형의
+            체크리스트 업무가 마감일과 함께 자동으로 만들어집니다. 정산기한은 종료일 + 30일입니다.
           </p>
         </section>
 
@@ -362,13 +414,13 @@ export function ProgramForm({
           <Button type="submit" disabled={pending}>
             {pending ? "저장 중..." : isEdit ? "수정 저장" : "교육 등록"}
           </Button>
-          <Link href={`/schedule?year=${initial.year}`} className={buttonVariants({ variant: "outline" })}>
+          <Link href={backHref} className={buttonVariants({ variant: "outline" })}>
             취소
           </Link>
         </div>
       </form>
 
-      {isEdit && isAdmin && <DeleteProgram id={initial.id!} year={initial.year} name={initial.name} />}
+      {isEdit && isAdmin && <DeleteProgram id={initial.id!} year={initial.year} name={initial.name} from={from} />}
     </div>
   );
 }
@@ -442,7 +494,7 @@ function ReviewSection({
   );
 }
 
-function DeleteProgram({ id, year, name }: { id: string; year: number; name: string }) {
+function DeleteProgram({ id, year, name, from }: { id: string; year: number; name: string; from?: "home" }) {
   const [confirming, setConfirming] = useState(false);
   const [state, formAction, pending] = useActionState(deleteProgram, initialState);
 
@@ -457,6 +509,7 @@ function DeleteProgram({ id, year, name }: { id: string; year: number; name: str
         <form action={formAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="year" value={year} />
+          {from && <input type="hidden" name="from" value={from} />}
           <p className="w-full text-sm">
             ‘{name}’과 모든 차수·업무·교육생·첨부파일이 삭제됩니다. 되돌릴 수 없습니다.
           </p>
