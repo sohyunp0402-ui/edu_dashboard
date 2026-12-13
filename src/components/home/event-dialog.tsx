@@ -206,10 +206,7 @@ function EventForm({
           <Input name="title" defaultValue={event?.title} maxLength={100} required placeholder="예: 교육업체 미팅" autoFocus />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            시간
-            <Input name="time_text" defaultValue={event?.time} maxLength={50} placeholder="예: 14:00~15:30" />
-          </label>
+          <TimeRangeSelect initial={event?.time ?? ""} />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             장소
             <Input name="location" defaultValue={event?.location} maxLength={200} />
@@ -261,6 +258,84 @@ function EventForm({
           {delState.error && <p className="text-destructive mt-1 text-sm">{delState.error}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------
+// 시간 선택 (10분 단위) — 저장 형식은 기존과 같은 "14:00~15:30"
+// ------------------------------------------------------------
+const TIME_OPTIONS = Array.from({ length: 24 * 6 }, (_, i) => {
+  const h = String(Math.floor(i / 6)).padStart(2, "0");
+  const m = String((i % 6) * 10).padStart(2, "0");
+  return `${h}:${m}`;
+});
+const timeSelectClass = "border-input bg-background h-8 min-w-0 flex-1 rounded-lg border px-1.5 text-sm";
+
+function normalizeTime(h: string, m: string) {
+  return `${h.padStart(2, "0")}:${m}`;
+}
+
+/** "14:00~15:30" / "14:00" → [시작, 종료]. 10분 단위가 아닌 기존 값은 그대로 보여 줌 */
+function parseTimeText(text: string): { start: string; end: string; legacy: string } {
+  const m = text.trim().match(/^(\d{1,2}):(\d{2})\s*(?:[~\-–]\s*(\d{1,2}):(\d{2}))?$/);
+  if (!m) return { start: "", end: "", legacy: text.trim() };
+  return { start: normalizeTime(m[1], m[2]), end: m[3] ? normalizeTime(m[3], m[4]) : "", legacy: "" };
+}
+
+function TimeRangeSelect({ initial }: { initial: string }) {
+  const parsed = parseTimeText(initial);
+  const [start, setStart] = useState(parsed.start);
+  const [end, setEnd] = useState(parsed.end);
+  const [legacy, setLegacy] = useState(parsed.legacy);
+
+  // 목록에 없는 기존 값(예: 14:05)도 선택지로 남겨 둠
+  const startOptions = start && !TIME_OPTIONS.includes(start) ? [start, ...TIME_OPTIONS].sort() : TIME_OPTIONS;
+  const endBase = TIME_OPTIONS.filter((t) => !start || t > start);
+  const endOptions = end && !endBase.includes(end) ? [end, ...endBase].sort() : endBase;
+
+  const value = legacy || (start ? (end ? `${start}~${end}` : start) : "");
+
+  return (
+    <div className="flex flex-col gap-1.5 text-sm font-medium">
+      <span id="event-time-label">시간</span>
+      <input type="hidden" name="time_text" value={value} />
+      <div className="flex items-center gap-1" role="group" aria-labelledby="event-time-label">
+        <select
+          aria-label="시작 시간"
+          className={timeSelectClass}
+          value={legacy ? "__legacy" : start}
+          onChange={(e) => {
+            const v = e.target.value;
+            setLegacy("");
+            setStart(v === "__legacy" ? "" : v);
+            if (!v || (end && end <= v)) setEnd("");
+          }}
+        >
+          <option value="">시작</option>
+          {legacy && <option value="__legacy">{legacy}</option>}
+          {startOptions.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <span className="text-muted-foreground">~</span>
+        <select
+          aria-label="종료 시간"
+          className={timeSelectClass}
+          value={end}
+          disabled={!start}
+          onChange={(e) => setEnd(e.target.value)}
+        >
+          <option value="">종료</option>
+          {endOptions.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }
