@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { GraduationCap } from "lucide-react";
+import { Users2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,8 +32,8 @@ export default function LoginPage() {
     <div className="flex min-h-svh items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <GraduationCap className="size-8" />
-          <h1 className="text-xl font-semibold">교육 대시보드</h1>
+          <Users2 className="size-8" />
+          <h1 className="text-xl font-semibold">인사지원팀 대시보드</h1>
           <p className="text-muted-foreground text-sm">
             관리자에게 초대받은 이메일로 로그인해주세요.
           </p>

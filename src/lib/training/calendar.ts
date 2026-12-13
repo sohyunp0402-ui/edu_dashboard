@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Phase } from "@/lib/phases";
+import type { Phase } from "@/lib/training/phases";
 import { addMonths, EVENT_COLOR, iso, ymOf, type CalEvent, type CalProgram } from "@/lib/calendar-utils";
 
 export type CalendarLoadResult =

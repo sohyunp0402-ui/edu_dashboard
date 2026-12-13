@@ -5,9 +5,9 @@ import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PHASES } from "@/lib/phases";
-import type { FormOptions, ProgramInput, SessionInput } from "@/lib/programs";
-import { emptyReview, type ProgramReview } from "@/lib/review";
+import { PHASES } from "@/lib/training/phases";
+import type { FormOptions, ProgramInput, SessionInput } from "@/lib/training/programs";
+import { emptyReview, type ProgramReview } from "@/lib/training/review";
 import { deleteProgram, saveProgram, type FormState } from "./actions";
 
 type SessionRow = SessionInput & { key: string };
@@ -54,7 +54,7 @@ export function ProgramForm({
   from?: "home";
 }) {
   const isEdit = !!initial.id;
-  const backHref = from === "home" ? "/" : `/schedule?year=${initial.year}`;
+  const backHref = from === "home" ? "/" : `/training/schedule?year=${initial.year}`;
   const typeColor = (id: string) => options.types.find((t) => t.id === id)?.color ?? "#64748b";
   const [program, setProgram] = useState(() => ({ ...initial }));
   const [sessions, setSessions] = useState<SessionRow[]>(() =>

@@ -10,7 +10,7 @@ import {
   isSelectableYear,
   loadSchedule,
   maxYear,
-} from "@/lib/schedule";
+} from "@/lib/training/schedule";
 import { ScheduleView } from "./schedule-view";
 
 const arrowClass =
@@ -18,7 +18,7 @@ const arrowClass =
 const arrowDisabledClass =
   "border-input text-muted-foreground/40 inline-flex size-8 items-center justify-center rounded-lg border";
 
-export default async function SchedulePage({ searchParams }: PageProps<"/schedule">) {
+export default async function SchedulePage({ searchParams }: PageProps<"/training/schedule">) {
   const params = await searchParams;
   const thisYear = currentYear();
   const requested = Number(Array.isArray(params.year) ? params.year[0] : params.year);
@@ -42,29 +42,29 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-        <a href="/schedule/import/template" download className={buttonVariants({ variant: "outline" })}>
+        <a href="/training/schedule/import/template" download className={buttonVariants({ variant: "outline" })}>
           <Download />
           양식 다운로드
         </a>
-        <Link href={`/schedule/import?year=${year}`} className={buttonVariants({ variant: "outline" })}>
+        <Link href={`/training/schedule/import?year=${year}`} className={buttonVariants({ variant: "outline" })}>
           <Upload />
           엑셀 업로드
         </Link>
-        <Link href={`/schedule/programs/new?year=${year}`} className={buttonVariants()}>
+        <Link href={`/training/programs/new?year=${year}`} className={buttonVariants()}>
           <Plus />
           교육 등록
         </Link>
         <nav aria-label="연도 선택" className="flex items-center gap-2">
           {year !== thisYear && (
             <Link
-              href={`/schedule?year=${thisYear}`}
+              href={`/training/schedule?year=${thisYear}`}
               className="text-muted-foreground hover:text-foreground mr-1 text-sm underline-offset-4 hover:underline"
             >
               올해로
             </Link>
           )}
           {canPrev ? (
-            <Link href={`/schedule?year=${year - 1}`} aria-label={`${year - 1}년으로`} className={arrowClass}>
+            <Link href={`/training/schedule?year=${year - 1}`} aria-label={`${year - 1}년으로`} className={arrowClass}>
               <ChevronLeft className="size-4" />
             </Link>
           ) : (
@@ -77,7 +77,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
             {year === thisYear && <span className="text-muted-foreground ml-1 text-xs font-normal">올해</span>}
           </span>
           {canNext ? (
-            <Link href={`/schedule?year=${year + 1}`} aria-label={`${year + 1}년으로`} className={arrowClass}>
+            <Link href={`/training/schedule?year=${year + 1}`} aria-label={`${year + 1}년으로`} className={arrowClass}>
               <ChevronRight className="size-4" />
             </Link>
           ) : (

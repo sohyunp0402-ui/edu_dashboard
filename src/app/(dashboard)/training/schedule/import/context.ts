@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "@/lib/demo";
-import { demoFormOptions } from "@/lib/programs";
-import { demoSchedule } from "@/lib/schedule";
-import { programKey, type ImportContext } from "@/lib/excel-import";
+import { demoFormOptions } from "@/lib/training/programs";
+import { demoSchedule } from "@/lib/training/schedule";
+import { programKey, type ImportContext } from "@/lib/training/excel-import";
 
 const todaySeoul = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 

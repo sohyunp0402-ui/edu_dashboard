@@ -1,7 +1,7 @@
 // 서버에서만 사용 (route handler·server action). 클라이언트 컴포넌트에서 import 하지 마세요.
 import ExcelJS from "exceljs";
-import { PHASES, type Phase } from "@/lib/phases";
-import type { ProgramInput, SessionInput } from "@/lib/programs";
+import { PHASES, type Phase } from "@/lib/training/phases";
+import type { ProgramInput, SessionInput } from "@/lib/training/programs";
 
 // ------------------------------------------------------------
 // 양식 정의 — 한 줄 = 차수 하나. 같은 연도·유형·교육명은 하나의 교육으로 묶임
@@ -74,7 +74,7 @@ const colLetter = (key: ColumnKey) => String.fromCharCode(65 + COLUMNS.findIndex
 /** 업로드 양식(.xlsx) 생성 */
 export async function buildTemplate(typeNames: string[], ownerNames: string[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "교육 대시보드";
+  wb.creator = "인사지원팀 대시보드";
 
   // 입력 시트
   const ws = wb.addWorksheet(DATA_SHEET);

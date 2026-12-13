@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
-import { PHASES, isSelectableYear } from "@/lib/schedule";
-import { REVIEW_KEYS, emptyReview, type ProgramInput, type ProgramReview, type SessionInput } from "@/lib/programs";
+import { PHASES, isSelectableYear } from "@/lib/training/schedule";
+import { REVIEW_KEYS, emptyReview, type ProgramInput, type ProgramReview, type SessionInput } from "@/lib/training/programs";
 
 export type FormState = { error?: string };
 
@@ -155,7 +155,7 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
 
   const programId = typeof savedId === "string" ? savedId : program.id;
   // 홈 화면에서 들어왔으면 홈으로 돌아감
-  const back = formData.get("from") === "home" ? "/" : `/schedule?year=${program.year}`;
+  const back = formData.get("from") === "home" ? "/" : `/training/schedule?year=${program.year}`;
 
   // 표시 색상·주요 일정 (008). 차수 번호는 save_program 이 입력 순서대로 1, 2, ... 로 매김
   if (displayReady && programId) {
@@ -171,10 +171,10 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
     }
     if (displayError) {
       console.error(`표시 색상·주요 일정 저장 실패 (${displayError.code}): ${displayError.message}`);
-      revalidatePath("/schedule");
+      revalidatePath("/training/schedule");
       revalidatePath("/");
       // 새 교육은 이미 등록됐으니 다시 제출해 중복되지 않도록 수정 화면으로 이동
-      if (!program.id) redirect(`/schedule/programs/${programId}`);
+      if (!program.id) redirect(`/training/programs/${programId}`);
       return { error: `교육 정보와 차수는 저장됐지만, 표시 색상·주요 일정은 저장하지 못했습니다: ${displayError.message}` };
     }
   }
@@ -184,7 +184,7 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
     const { error: reviewError } = await supabase.from("programs").update({ review }).eq("id", program.id);
     if (reviewError) {
       console.error(`교육 회고 저장 실패 (${reviewError.code}): ${reviewError.message}`);
-      revalidatePath("/schedule");
+      revalidatePath("/training/schedule");
       const missing = ["42703", "PGRST204"].includes(reviewError.code);
       return {
         error: missing
@@ -194,7 +194,7 @@ export async function saveProgram(_prev: FormState, formData: FormData): Promise
     }
   }
 
-  revalidatePath("/schedule");
+  revalidatePath("/training/schedule");
   revalidatePath("/");
   redirect(back);
 }
@@ -217,8 +217,8 @@ export async function deleteProgram(_prev: FormState, formData: FormData): Promi
   }
   if (!data?.length) return { error: "삭제할 교육을 찾지 못했습니다. 화면을 새로고침해주세요." };
 
-  revalidatePath("/schedule");
+  revalidatePath("/training/schedule");
   revalidatePath("/");
   if (formData.get("from") === "home") redirect("/");
-  redirect(isSelectableYear(year) ? `/schedule?year=${year}` : "/schedule");
+  redirect(isSelectableYear(year) ? `/training/schedule?year=${year}` : "/training/schedule");
 }

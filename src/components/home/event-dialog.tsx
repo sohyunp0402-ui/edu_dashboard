@@ -145,7 +145,7 @@ function TrainingPanel({ start, end }: { start: string; end: string }) {
   const go = () => {
     const q = new URLSearchParams({ year: start.slice(0, 4), start, end, from: "home" });
     if (name.trim()) q.set("name", name.trim());
-    router.push(`/schedule/programs/new?${q}`);
+    router.push(`/training/programs/new?${q}`);
   };
   return (
     <form

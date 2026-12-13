@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "교육 대시보드",
-  description: "연간 교육 일정과 업무 진행을 관리하는 대시보드",
+  title: "인사지원팀 대시보드",
+  description: "인사지원팀(교육·채용·보상·노무) 업무 일정과 진행을 관리하는 대시보드",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

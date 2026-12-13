@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
-import { demoFormOptions, demoProgram, loadFormOptions, loadProgram } from "@/lib/programs";
-import { currentYear } from "@/lib/schedule";
+import { demoFormOptions, demoProgram, loadFormOptions, loadProgram } from "@/lib/training/programs";
+import { currentYear } from "@/lib/training/schedule";
 import { FormShell, LoadErrorNotice } from "../form-shell";
 import { ProgramForm } from "../program-form";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EditProgramPage({ params, searchParams }: PageProps<"/schedule/programs/[id]">) {
+export default async function EditProgramPage({ params, searchParams }: PageProps<"/training/programs/[id]">) {
   const { id } = await params;
   const from = (await searchParams).from === "home" ? "home" : undefined;
   const demoMode = isDemoMode();
@@ -63,7 +63,7 @@ function NotFound() {
   return (
     <div className="space-y-2 rounded-lg border p-6 text-sm">
       <p>교육을 찾을 수 없습니다. 삭제되었거나 주소가 잘못되었을 수 있습니다.</p>
-      <Link href="/schedule" className="underline">
+      <Link href="/training/schedule" className="underline">
         연간 일정으로 돌아가기
       </Link>
     </div>

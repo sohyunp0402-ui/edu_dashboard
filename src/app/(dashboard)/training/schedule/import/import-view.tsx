@@ -66,7 +66,7 @@ export function ImportView({ backYear, demoMode }: { backYear: number; demoMode:
       <ol className="grid gap-3 md:grid-cols-3">
         <Step n={1} title="양식 내려받기">
           <p className="text-muted-foreground text-sm">현재 등록된 교육 유형·담당자가 선택 목록으로 들어 있습니다.</p>
-          <a href="/schedule/import/template" className={buttonVariants({ variant: "outline", size: "sm" })} download>
+          <a href="/training/schedule/import/template" className={buttonVariants({ variant: "outline", size: "sm" })} download>
             <Download />
             엑셀 양식 다운로드
           </a>
@@ -192,7 +192,7 @@ export function ImportView({ backYear, demoMode }: { backYear: number; demoMode:
           {result.success ? (
             <Notice tone="success">
               {result.success}{" "}
-              <Link href={`/schedule?year=${result.year}`} className="font-medium underline">
+              <Link href={`/training/schedule?year=${result.year}`} className="font-medium underline">
                 {result.year}년 연간 일정 보기
               </Link>
             </Notice>
@@ -208,7 +208,7 @@ export function ImportView({ backYear, demoMode }: { backYear: number; demoMode:
               >
                 {importing ? "등록 중..." : `교육 ${newPrograms.length}개 등록`}
               </Button>
-              <Link href={`/schedule?year=${backYear}`} className={buttonVariants({ variant: "ghost" })}>
+              <Link href={`/training/schedule?year=${backYear}`} className={buttonVariants({ variant: "ghost" })}>
                 취소
               </Link>
               {errors.length > 0 && <span className="text-destructive text-sm">오류를 고친 파일을 다시 올려주세요.</span>}

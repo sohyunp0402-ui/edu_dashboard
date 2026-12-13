@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { demoSchedule, type Phase } from "@/lib/schedule";
+import { demoSchedule, type Phase } from "@/lib/training/schedule";
 
 /** 폼에서 다루는 차수 한 줄 (id 가 없으면 새 차수) */
 export type SessionInput = {
@@ -17,8 +17,8 @@ export type SessionInput = {
   is_key?: boolean;
 };
 
-import { emptyReview, toReview, type ProgramReview } from "@/lib/review";
-export { REVIEW_KEYS, emptyReview, toReview, type ProgramReview } from "@/lib/review";
+import { emptyReview, toReview, type ProgramReview } from "@/lib/training/review";
+export { REVIEW_KEYS, emptyReview, toReview, type ProgramReview } from "@/lib/training/review";
 
 /** 폼 전체 값 — save_program(p jsonb) 에 그대로 전달 */
 export type ProgramInput = {

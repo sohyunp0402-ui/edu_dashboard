@@ -1,11 +1,11 @@
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
-import { demoFormOptions, loadDisplayReady, loadFormOptions } from "@/lib/programs";
-import { currentYear, isSelectableYear } from "@/lib/schedule";
+import { demoFormOptions, loadDisplayReady, loadFormOptions } from "@/lib/training/programs";
+import { currentYear, isSelectableYear } from "@/lib/training/schedule";
 import { FormShell, LoadErrorNotice } from "../form-shell";
 import { ProgramForm } from "../program-form";
 
-export default async function NewProgramPage({ searchParams }: PageProps<"/schedule/programs/new">) {
+export default async function NewProgramPage({ searchParams }: PageProps<"/training/programs/new">) {
   const params = await searchParams;
   const requested = Number(Array.isArray(params.year) ? params.year[0] : params.year);
   const year = isSelectableYear(requested) ? requested : currentYear();

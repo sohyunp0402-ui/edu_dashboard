@@ -359,7 +359,7 @@ function Week({
         return (
           <Link
             key={`${g.key}-${g.startCol}`}
-            href={`/schedule/programs/${g.p.id}?from=home`}
+            href={`/training/programs/${g.p.id}?from=home`}
             {...tooltip.bind(g.p, g.s)}
             aria-label={nameWithSession(g.p.name, g.s.sessionNo, g.p.sessionTotal)}
             className={`absolute z-[1] truncate px-1.5 text-[11px] font-medium text-white hover:brightness-110 ${round}`}

@@ -1,6 +1,7 @@
-# 교육 대시보드
+# 인사지원팀 대시보드
 
-인사지원팀 교육 담당자들이 함께 접속해 연간 교육 일정, 담당자별 업무 진행, 교육생 이수 현황을 한 화면에서 관리하는 웹 대시보드입니다.
+인사지원팀(교육·채용·보상·노무) 담당자들이 함께 접속해 파트별 일정과 업무 진행을 한 화면에서 관리하는 웹 대시보드입니다.
+현재는 **교육** 파트가 운영 중이고, 채용·보상·노무 파트는 메뉴와 안내 화면만 준비되어 있습니다.
 기획 내용은 [PRD.md](PRD.md)를 참고하세요.
 
 ## 기술 스택
@@ -145,17 +146,45 @@ Supabase 기본 메일은 프로젝트 전체에서 시간당 2통까지만 발�
 
 ## 폴더 구조
 
+팀 공통 화면(홈, 설정)과 파트별 화면을 나눠 둡니다. 파트별 코드는 해당 파트 폴더 밖으로 나오지 않게 합니다.
+
 ```
 src/
   app/
-    (dashboard)/   로그인 후 화면 (홈, 연간 일정, 업무 보드, 교육 상세, 교육생 이력, 업체·강사, 설정)
-    login/         로그인 화면
-    auth/          초대 링크 처리, 비밀번호 설정
-  components/      공통 컴포넌트 (ui/ 는 shadcn/ui)
-  lib/supabase/    Supabase 연결 (브라우저용, 서버용, 관리자용)
-  proxy.ts         로그인하지 않은 접속을 로그인 화면으로 보냄
-supabase/sql/      DB 생성·초기 데이터 SQL
+    (dashboard)/            로그인 후 화면 (공통 머리글·왼쪽 메뉴)
+      page.tsx              홈 — 팀 공통 달력·간트 차트
+      calendar-actions.ts   팀 일정(외부 일정) 저장·삭제
+      settings/             설정 — 사용자 관리 (관리자)
+      training/             교육 파트  → /training/...
+        schedule/           연간 일정, 엑셀 일괄 업로드
+        programs/           교육 등록·수정
+        tasks/ details/ trainees/ vendors/
+      recruiting/           채용 파트  → /recruiting   (준비 중)
+      compensation/         보상 파트  → /compensation (준비 중)
+      labor/                노무 파트  → /labor        (준비 중)
+    login/  auth/           로그인, 초대 링크 처리, 비밀번호 설정
+  components/
+    ui/                     shadcn/ui
+    home/                   홈 달력·간트 차트·일정 창
+    app-sidebar.tsx         왼쪽 메뉴 — lib/parts.ts 를 따라 파트별로 묶어 표시
+  lib/
+    parts.ts                파트 목록(이름·아이콘·주소·메뉴·사용 여부) — 메뉴와 머리글의 기준
+    calendar-utils.ts       달력 날짜 계산(공통)
+    training/               교육 파트 데이터 처리 (교육과정·차수·연간 일정·엑셀·회고·홈 달력 조회)
+    supabase/  auth.ts      Supabase 연결, 로그인 사용자
+  proxy.ts                  로그인하지 않은 접속을 로그인 화면으로 보냄
+supabase/sql/               DB 생성·변경 SQL (번호 순서대로 실행)
 ```
+
+예전 주소(`/schedule`, `/tasks`, `/trainings`, `/trainees`, `/vendors`)는 `next.config.ts`에서 새 주소로 자동 연결됩니다.
+
+### 새 파트 화면을 만들 때
+
+1. `src/lib/parts.ts`에서 해당 파트의 `status`를 `"active"`로 바꾸고 `menu`에 화면을 추가합니다. 왼쪽 메뉴와 머리글은 자동으로 바뀝니다.
+2. 화면은 `src/app/(dashboard)/<파트 주소>/` 아래에, 데이터 처리는 `src/lib/<파트 주소>/` 아래에 둡니다. 다른 파트 폴더의 코드를 직접 가져다 쓰지 않습니다. 여러 파트가 함께 쓰는 것은 `src/lib/` 또는 `src/components/` 바로 아래에 둡니다.
+3. DB 테이블 이름은 파트 접두어를 붙입니다: 채용 `recruiting_`, 보상 `compensation_`, 노무 `labor_` (예: `recruiting_openings`). 교육 파트의 기존 테이블(`programs`, `sessions` 등)은 이름을 그대로 둡니다. 사용자(`users`)와 팀 일정(`calendar_events`)은 팀 공통입니다.
+4. 새 SQL 파일은 `supabase/sql/`에 다음 번호로 추가하고, 이 문서의 '데이터베이스 준비' 목록에 적습니다. 여러 번 실행해도 안전하게 작성하고, 화면은 SQL이 아직 실행되지 않았을 때도 오류 대신 안내를 보여 주게 합니다.
+5. 홈 달력에 파트 일정을 보이게 하려면 `src/lib/<파트>/`에 기간별 일정 조회 함수를 만들고 홈(`app/(dashboard)/page.tsx`)에서 함께 불러옵니다.
 
 ## 보안 원칙
 

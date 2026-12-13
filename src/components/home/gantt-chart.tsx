@@ -128,7 +128,7 @@ export function GanttChart({
             </Link>
           )}
         </div>
-        <Link href={`/schedule/programs/new?year=${todayYm.y}&from=home`} className={buttonVariants({ size: "sm" })}>
+        <Link href={`/training/programs/new?year=${todayYm.y}&from=home`} className={buttonVariants({ size: "sm" })}>
           <Plus />
           교육 등록
         </Link>
@@ -210,7 +210,7 @@ export function GanttChart({
               <tr key={p.id}>
                 <td className="bg-background sticky left-0 z-10 border-r border-b px-3 py-1.5 align-middle">
                   <Link
-                    href={`/schedule/programs/${p.id}?from=home`}
+                    href={`/training/programs/${p.id}?from=home`}
                     className="flex items-center gap-1.5 font-medium hover:underline"
                     title="눌러서 수정·삭제"
                   >
@@ -229,7 +229,7 @@ export function GanttChart({
                       return (
                         <Link
                           key={s.id}
-                          href={`/schedule/programs/${p.id}?from=home`}
+                          href={`/training/programs/${p.id}?from=home`}
                           {...bind(p, s)}
                           aria-label={nameWithSession(p.name, s.sessionNo, p.sessionTotal)}
                           className="absolute z-[1] flex items-center justify-center"
@@ -249,7 +249,7 @@ export function GanttChart({
                     return (
                       <Link
                         key={s.id}
-                        href={`/schedule/programs/${p.id}?from=home`}
+                        href={`/training/programs/${p.id}?from=home`}
                         {...bind(p, s)}
                         aria-label={nameWithSession(p.name, s.sessionNo, p.sessionTotal)}
                         className={`absolute z-[1] flex items-center overflow-hidden px-1.5 text-[11px] font-medium whitespace-nowrap text-white shadow-sm hover:brightness-110 ${

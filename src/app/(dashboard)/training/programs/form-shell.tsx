@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import type { LoadError } from "@/lib/programs";
+import type { LoadError } from "@/lib/training/programs";
 
 export function FormShell({
   title,
@@ -15,7 +15,7 @@ export function FormShell({
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
         <Link
-          href={`/schedule?year=${backYear}`}
+          href={`/training/schedule?year=${backYear}`}
           className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
         >
           <ChevronLeft className="size-4" />

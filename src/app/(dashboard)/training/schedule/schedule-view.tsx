@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Phase, ScheduleData, ScheduleProgram, ScheduleSession } from "@/lib/schedule";
+import type { Phase, ScheduleData, ScheduleProgram, ScheduleSession } from "@/lib/training/schedule";
 import { bulkScheduleAction, type CopyState } from "./actions";
 import { nameWithSession, sessionLabel } from "@/lib/calendar-utils";
 
@@ -274,7 +274,7 @@ function TypeBadge({ program }: { program: Pick<ScheduleProgram, "typeName" | "t
 function ProgramLink({ program }: { program: Pick<ScheduleProgram, "id" | "name"> }) {
   return (
     <Link
-      href={`/schedule/programs/${program.id}`}
+      href={`/training/programs/${program.id}`}
       title="눌러서 수정·삭제"
       className="group inline-flex items-center gap-1.5 text-blue-700 underline decoration-blue-300 underline-offset-4 hover:decoration-blue-700 dark:text-blue-300 dark:decoration-blue-700"
     >
@@ -777,7 +777,7 @@ function CalendarWeek({
       {placed.map(({ program, session, startCol, endCol, isStart, isEnd, lane }) => (
         <Link
           key={`${session.id}-${startCol}`}
-          href={`/schedule/programs/${program.id}`}
+          href={`/training/programs/${program.id}`}
           title={[
             nameWithSession(program.name, session.sessionNo, program.sessions.length),
             dateRange(session),

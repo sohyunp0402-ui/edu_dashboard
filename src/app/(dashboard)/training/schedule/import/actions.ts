@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
-import { parseWorkbook, type PreviewProgram, type RowIssue } from "@/lib/excel-import";
+import { parseWorkbook, type PreviewProgram, type RowIssue } from "@/lib/training/excel-import";
 import { loadImportContext } from "./context";
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -90,7 +90,7 @@ export async function runImport(_prev: ImportState, formData: FormData): Promise
       const r = await supabase.rpc("save_program", { p: input });
       if (r.error) {
         console.error(`엑셀 등록 실패 (${r.error.code}): ${r.error.message}`);
-        if (programs > 0) revalidatePath("/schedule");
+        if (programs > 0) revalidatePath("/training/schedule");
         return {
           error: `‘${input.name}’(${input.year}년) 등록 중 오류: ${r.error.message}${
             programs ? ` — 앞의 교육 ${programs}개는 등록됐습니다. 고친 뒤 같은 파일을 다시 올리면 등록된 교육은 건너뜁니다.` : ""
@@ -109,7 +109,7 @@ export async function runImport(_prev: ImportState, formData: FormData): Promise
     row = (Array.isArray(data) ? data[0] : data) as typeof row;
   }
 
-  revalidatePath("/schedule");
+  revalidatePath("/training/schedule");
 
   // 가장 많이 등록된 연도로 이동
   const counts = new Map<number, number>();

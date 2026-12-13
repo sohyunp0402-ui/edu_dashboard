@@ -1,9 +1,9 @@
 import { isDemoMode } from "@/lib/demo";
-import { currentYear, isSelectableYear } from "@/lib/schedule";
-import { FormShell } from "../programs/form-shell";
+import { currentYear, isSelectableYear } from "@/lib/training/schedule";
+import { FormShell } from "@/app/(dashboard)/training/programs/form-shell";
 import { ImportView } from "./import-view";
 
-export default async function ImportPage({ searchParams }: PageProps<"/schedule/import">) {
+export default async function ImportPage({ searchParams }: PageProps<"/training/schedule/import">) {
   const params = await searchParams;
   const requested = Number(Array.isArray(params.year) ? params.year[0] : params.year);
   const backYear = isSelectableYear(requested) ? requested : currentYear();

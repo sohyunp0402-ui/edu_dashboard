@@ -8,7 +8,9 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
+import { APP_NAME } from "@/lib/parts";
 import { signOut } from "./actions";
+import { HeaderTitle } from "./header-title";
 
 export default async function DashboardLayout({
   children,
@@ -42,9 +44,7 @@ export default async function DashboardLayout({
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-5" />
-          <span className="text-sm text-muted-foreground flex-1">
-            인사지원팀 교육 대시보드
-          </span>
+          <HeaderTitle appName={APP_NAME} />
           {demoMode && (
             <span className="text-muted-foreground text-xs">
               미리보기 · 데이터 저장 안 됨

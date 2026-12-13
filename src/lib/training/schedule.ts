@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 
-import type { Phase } from "@/lib/phases";
-export { PHASES, type Phase } from "@/lib/phases";
+import type { Phase } from "@/lib/training/phases";
+export { PHASES, type Phase } from "@/lib/training/phases";
 
 export type ScheduleSession = {
   id: string;

@@ -1,4 +1,4 @@
-import { buildTemplate } from "@/lib/excel-import";
+import { buildTemplate } from "@/lib/training/excel-import";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
 import { loadImportContext } from "../context";

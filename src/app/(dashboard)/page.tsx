@@ -1,6 +1,6 @@
 import { isDemoMode } from "@/lib/demo";
 import { addMonths, monthEnd, monthStart, parseYm, todaySeoul, ymOf, type YearMonth } from "@/lib/calendar-utils";
-import { demoCalendar, demoEvents, loadCalendar, loadEvents, type CalendarLoadResult, type EventsLoadResult } from "@/lib/home-calendar";
+import { demoCalendar, demoEvents, loadCalendar, loadEvents, type CalendarLoadResult, type EventsLoadResult } from "@/lib/training/calendar";
 import { getCurrentUser } from "@/lib/auth";
 import { MonthCalendars } from "@/components/home/month-calendars";
 import { GanttChart } from "@/components/home/gantt-chart";
@@ -44,7 +44,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">홈</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          교육 일정을 한눈에 확인합니다. 일정에 마우스를 올리면 상세 정보가, 누르면 수정 화면이 열립니다.
+          팀 일정과 교육 일정을 한눈에 확인합니다. 일정에 마우스를 올리면 상세 정보가, 누르면 수정 화면이 열립니다.
         </p>
       </div>
 

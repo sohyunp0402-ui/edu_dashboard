@@ -1,5 +1,5 @@
 // 홈 달력·간트 차트 공용 (클라이언트·서버 모두 사용 — 서버 전용 모듈을 import 하지 않음)
-import type { Phase } from "@/lib/phases";
+import type { Phase } from "@/lib/training/phases";
 
 export type CalSession = {
   id: string;

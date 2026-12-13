@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/demo";
-import { isSelectableYear } from "@/lib/schedule";
+import { isSelectableYear } from "@/lib/training/schedule";
 
 export type CopyState = { error?: string; success?: string };
 
@@ -50,7 +50,7 @@ async function deletePrograms(raw: FormDataEntryValue[]): Promise<CopyState> {
     console.error("교육 일괄 삭제 실패", { code: error.code, message: error.message });
     return { error: `삭제하지 못했습니다: ${error.message}` };
   }
-  revalidatePath("/schedule");
+  revalidatePath("/training/schedule");
   revalidatePath("/");
   return { success: `교육 ${data?.length ?? 0}개를 삭제했습니다.` };
 }
@@ -102,7 +102,7 @@ export async function copyPreviousYearPrograms(
     | { copied_programs: number; copied_sessions: number; skipped_programs: number }
     | undefined;
 
-  revalidatePath("/schedule");
+  revalidatePath("/training/schedule");
   revalidatePath("/");
 
   const copied = result?.copied_programs ?? 0;
