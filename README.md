@@ -125,6 +125,7 @@ Supabase 대시보드의 **SQL Editor**에서 순서대로 실행합니다.
 7. [`supabase/sql/007_program_review.sql`](supabase/sql/007_program_review.sql) — 교육 수정 화면의 '교육 결과·회고' 기록 (여러 번 실행해도 안전)
 8. [`supabase/sql/008_calendar_display.sql`](supabase/sql/008_calendar_display.sql) — 홈 달력·간트 차트의 표시 색상과 주요 일정·시험 표시 (여러 번 실행해도 안전)
 9. [`supabase/sql/009_calendar_events.sql`](supabase/sql/009_calendar_events.sql) — 홈 월간 달력의 외부 일정(미팅 등). 연간 일정에는 나오지 않음 (여러 번 실행해도 안전)
+10. [`supabase/sql/010_task_board.sql`](supabase/sql/010_task_board.sql) — 업무 보드의 진행 상태(진행 전·진행 중·완료). 업무가 없는 기존 교육에는 체크리스트 업무를 채워 넣음 (여러 번 실행해도 안전)
 
 그 다음 담당자는 앱의 **설정 > 사용자 관리**에서 관리자가 이메일로 초대합니다.
 Supabase 기본 메일은 프로젝트 전체에서 시간당 2통까지만 발송됩니다. 한도에 걸리면
