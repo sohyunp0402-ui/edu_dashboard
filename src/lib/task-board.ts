@@ -152,6 +152,23 @@ const DEMO_TEMPLATE: [string, string][] = [
   ["정산", "전표 상신 및 자금계획 반영 + 가마감 + 초과 신청(필요 시)"],
 ];
 
+// supabase/sql/012_task_deadlines.sql 의 기한과 같게 유지 (순서대로)
+const DEMO_DUE: ["시작일" | "종료일", number][] = [
+  ...Array(7).fill(["시작일", -60]),
+  ...Array(5).fill(["시작일", -30]),
+  ["시작일", -14],
+  ...Array(6).fill(["시작일", -7]),
+  ["시작일", -1],
+  ...Array(4).fill(["종료일", 7]),
+  ["종료일", 14],
+];
+
+function addDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 const DEMO_USERS: BoardUser[] = ["김하늘", "박지민", "이서준", "최유나"].map((name, i) => ({ id: `demo-u${i + 1}`, name }));
 
 export function demoBoardList(year: number): BoardListResult {
@@ -177,6 +194,7 @@ function demoTasksFor(p: ScheduleProgram): BoardTask[] {
   return p.sessions.flatMap((s) => {
     const owner = DEMO_USERS.find((u) => u.name === s.ownerName) ?? null;
     return DEMO_TEMPLATE.map(([phase, title], i) => {
+      const [base, offset] = DEMO_DUE[i];
       // 실제와 같이 처음에는 모두 '진행 전' (첫 교육만 몇 개 진행해 둔 모습)
       const status: TaskStatus = p.id.endsWith("-a") && s.sessionNo === 1 ? (i < 3 ? "완료" : i < 5 ? "진행 중" : "진행 전") : "진행 전";
       // 몇 개는 다른 담당자에게 나눠 둠 (담당자별 보기 확인용)
@@ -188,7 +206,7 @@ function demoTasksFor(p: ScheduleProgram): BoardTask[] {
         title,
         assigneeId: helper?.id ?? null,
         assigneeName: helper?.name ?? null,
-        dueDate: null,
+        dueDate: addDays(base === "종료일" ? s.endDate : s.startDate, offset),
         status,
         memo: "",
       };
